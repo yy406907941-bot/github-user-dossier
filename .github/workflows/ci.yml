@@ -49,23 +49,26 @@ jobs:
       - name: CLI smoke test (three fixed-language editions)
         run: |
           python gh_user_dossier.py --version
-          test "$(python gh_user_dossier.py --version)" = "github-user-dossier 2.1.0"
-          test "$(python gh_user_dossier.zh-CN.py --version)" = "github-user-dossier 2.1.0"
-          test "$(python gh_user_dossier.bilingual.py --version)" = "github-user-dossier 2.1.0"
+          test "$(python gh_user_dossier.py --version)" = "github-user-dossier 2.2.0"
+          test "$(python gh_user_dossier.zh-CN.py --version)" = "github-user-dossier 2.2.0"
+          test "$(python gh_user_dossier.bilingual.py --version)" = "github-user-dossier 2.2.0"
 
           python gh_user_dossier.py --help > /tmp/help-en.txt
           grep -q "English-only edition" /tmp/help-en.txt
           grep -q -- "--events EVENTS" /tmp/help-en.txt
           grep -q -- "--compare OLD.json" /tmp/help-en.txt
           grep -q -- "--brief" /tmp/help-en.txt
+          grep -q -- "--raw" /tmp/help-en.txt
 
           python gh_user_dossier.zh-CN.py --help > /tmp/help-zh.txt
           grep -q "中文版" /tmp/help-zh.txt
           grep -q -- "--events EVENTS" /tmp/help-zh.txt
+          grep -q -- "--raw" /tmp/help-zh.txt
 
           python gh_user_dossier.bilingual.py --help > /tmp/help-both.txt
           grep -q "Bilingual edition" /tmp/help-both.txt
           grep -q -- "--events EVENTS" /tmp/help-both.txt
+          grep -q -- "--raw" /tmp/help-both.txt
 
           # The downloadable editions are fixed-language and must reject --lang.
           if python gh_user_dossier.py demo-user --lang zh --no-gh-cli >/dev/null 2>&1; then

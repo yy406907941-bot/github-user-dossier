@@ -4,6 +4,33 @@
 
 This project follows [Semantic Versioning](https://semver.org/). The Markdown/JSON output carries a `schema` version (currently `github-user-dossier/v1`).
 
+## [2.2.0] - 2026-12-30
+
+Raw API export release.
+
+### Added
+
+- **`--raw` rawdata export in all three editions.** It writes a sibling `<stem>.raw.json` with schema `github-user-dossier-raw/v1`, preserving the untrimmed GitHub REST API objects the tool fetched:
+  - raw `profile`; all raw `own_repos` (forks included); raw `starred` `{starred_at, repo}` wrappers; raw `following` user objects;
+  - `followed_users`, keyed by login, with raw profiles, raw latest-N repositories, per-user errors, and done state;
+  - raw `activity` with full event objects and `payload` (up to `--events`; GitHub exposes at most 300 recent events);
+  - metadata: `about`, `counts`, `warnings`, `options`, `related_files`, `api`, timestamps, and `*_error` fields.
+- **Raw-aware checkpoints and resume.** The raw sidecar is written before the main checkpoint, survives rate limits/interruption, and is validated on `--resume --raw`. A completed checkpoint with a covering sidecar re-renders with **zero API requests**. Missing or uncovered raw data fails before any API request and tells you to use `--refresh --raw` (or a new output).
+- **Six rawdata tests** (47 total): full untrimmed profile/repo/following/followed-user/event objects; raw-only fields and full event payloads; completed zero-request raw resume; rate-limit partial raw sidecar + resume without duplicating completed steps; missing and uncovered sidecar rejection; disabled-section warnings.
+- **Documentation**: README/README.zh-CN explain the raw file layout, what is not collected, resume rules, and how to hand rawdata to another AI. PRIVACY docs cover the added local raw sidecar.
+
+### Changed
+
+- Version bumped to **2.2.0**. The standard dossier schema **`github-user-dossier/v1` is unchanged**: Markdown, standard JSON, brief, and comparison formats are untouched, and raw data is never embedded in the standard JSON.
+- `--raw` is an output-only option and is not stored in the fetch options; use it with a fresh collection, or with `--resume` only when the raw sidecar already exists and covers the checkpoint.
+- CI smoke tests now verify `--raw` appears in all three editions' help; examples regenerated with v2.2.0. Tests: **47**.
+
+### Verification
+
+- **47 offline tests pass**; **CI passes on Python 3.9 and 3.12**.
+- **Maintainer live verification (own account; output not published)**: v2.2.0 English edition with `--raw --events 300 --brief` completed with **139 API requests, 0 failures, 29 recent public events, 615 starred repositories, 61 followed users, and 177 followed-user projects**. The raw sidecar (**5.5 MB**) retained **33 profile keys vs 19 trimmed**, **82 keys per repository object vs 22 trimmed**, **19 keys per following user**, and **29 events with full payloads**; all 61 followed users were done and `warnings` was empty. A second `--resume --raw --events 300` on the completed checkpoint reported no API requests and kept counts/quota unchanged. Raw output stayed local.
+- **Fictional examples**: regenerated with v2.2.0 and verified by `examples/build_demo.py --check`; no real-account output or rawdata is shipped.
+
 ## [2.1.0] - 2026-12-30
 
 Separate language editions release.
@@ -115,5 +142,6 @@ Feature release, republished with 2.0.1 under the corrected fictional examples.
 - v1.x checkpoints remain resumable; completed ones re-render offline without activity backfill, while incomplete ones collect activity under the 2.0 default unless `--events 0` is passed.
 - `events` is a fetch option; changing it on an existing checkpoint requires `--refresh` or a new output path. `lang`, `desc_chars`, `--compare`, `--brief`, `--quiet`, and `--stdout` are presentation/output options and may be added or changed on resume.
 
+[2.2.0]: https://github.com/yy406907941-bot/github-user-dossier/releases/tag/v2.2.0
 [2.1.0]: https://github.com/yy406907941-bot/github-user-dossier/releases/tag/v2.1.0
 [2.0.1]: https://github.com/yy406907941-bot/github-user-dossier/releases/tag/v2.0.1

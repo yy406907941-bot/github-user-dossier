@@ -1,6 +1,6 @@
 # GitHub 用户简报：Demo User（@demo-user）
 
-> 由完整档案（`demo-user.zh-CN.md`）压缩而成的 AI 分析简报 · 快照：2026-12-30T00:00:00Z · github-user-dossier v2.1.0
+> 由完整档案（`demo-user.zh-CN.md`）压缩而成的 AI 分析简报 · 快照：2026-12-30T00:00:00Z · github-user-dossier v2.2.0
 
 > **虚构演示数据**：本简报使用合成数据生成，不对应任何真实 GitHub 账号、仓库或个人。
 

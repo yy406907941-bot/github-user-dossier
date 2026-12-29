@@ -9,8 +9,8 @@ The files are generated deterministically by [`build_demo.py`](build_demo.py) fr
 | File | Description |
 | --- | --- |
 | `demo-user.md` / `.json` / `.brief.md` | English (default) |
-| `demo-user.zh-CN.md` / `.zh-CN.json` / `.zh-CN.brief.md` | Chinese auxiliary (`--lang zh`) |
-| `demo-user.bilingual.md` / `.bilingual.json` / `.bilingual.brief.md` | English-first bilingual (`--lang both`) |
+| `demo-user.zh-CN.md` / `.zh-CN.json` / `.zh-CN.brief.md` | Chinese edition |
+| `demo-user.bilingual.md` / `.bilingual.json` / `.bilingual.brief.md` | English-first bilingual edition |
 
 The synthetic snapshot covers:
 
@@ -24,6 +24,8 @@ The synthetic snapshot covers:
 
 Every generated Markdown file carries a visible banner ("Generated from **synthetic demonstration data** ... not a real GitHub account, repository, or person"), uses `*.example` URLs only, and has a fictional-data footer. Each JSON file includes `"synthetic_example": true`. The CLI never sets that flag in a real collection, so real dossiers do not show these banners.
 
+The optional untrimmed raw sidecar (`--raw`, `<stem>.raw.json`) is **not** included here. Raw exports are local-only outputs and may contain personal data; see [Raw API export](../README.md#raw-api-export).
+
 ## Regenerate and verify
 
 ```bash
@@ -31,4 +33,4 @@ python3 examples/build_demo.py           # regenerate all nine files
 python3 examples/build_demo.py --check   # verify files match the generator (used by CI)
 ```
 
-To create a real dossier, run the CLI against a username you are authorised to analyse; see the [README](../README.md). Real outputs should stay local and are not part of this repository.
+To create a real dossier (optionally with `--raw` rawdata), run the CLI against a username you are authorised to analyse; see the [README](../README.md). Real outputs, including raw sidecars, should stay local and are not part of this repository.

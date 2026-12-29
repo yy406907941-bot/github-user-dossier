@@ -59,6 +59,8 @@ def make_repo(
         "is_template": False,
         "visibility": "public",
         "default_branch": "main",
+        "node_id": f"R_kgDO_{name}",
+        "forks_url": f"https://api.github.com/repos/{full_name}/forks",
         "license": {"key": "mit", "name": "MIT License", "spdx_id": "MIT"},
         "created_at": created,
         "updated_at": updated or pushed,
@@ -142,6 +144,11 @@ class MockState:
                 "type": "User",
             },
         }
+        # Raw-only fields: trimmed dossier objects must not contain these.
+        for login, profile in self.profiles.items():
+            profile["node_id"] = f"MDQ6VXNlcj{profile['id']}"
+            profile["site_admin"] = False
+            profile["url"] = f"https://api.github.com/users/{login}"
 
         long_description = (
             "Beta service.\nSecond line with | pipe and *stars* and <script>alert(1)</script> "
@@ -432,7 +439,15 @@ class MockHandler(BaseHTTPRequestHandler):
                 self._send_json(200, [])
                 return
             users = [
-                {"login": name, "html_url": f"https://github.com/{name}"}
+                dict(
+                    state.profiles.get(
+                        name,
+                        {
+                            "login": name,
+                            "html_url": f"https://github.com/{name}",
+                        },
+                    )
+                )
                 for name in state.following
             ]
             self._paged(users, path, query, link_base=state.base_url)
@@ -1543,6 +1558,221 @@ class EditionTests(DossierCliTestCase):
         self.assertIn("Bilingual edition", help_result.stdout)
         self.assertIn("--events EVENTS", help_result.stdout)
         self.assertNotIn("--lang {en,zh,both}", help_result.stdout)
+
+
+class RawDataTests(DossierCliTestCase):
+    """--raw writes untrimmed GitHub API objects to a separate sidecar."""
+
+    def raw_path(self, md_path: Path) -> Path:
+        return md_path.with_suffix(".raw.json")
+
+    def read_raw(self, md_path: Path) -> Dict[str, Any]:
+        return json.loads(self.raw_path(md_path).read_text(encoding="utf-8"))
+
+    def test_raw_export_contains_untrimmed_api_objects(self) -> None:
+        result, md_path = self.run_cli("--raw")
+        self.assertEqual(result.returncode, 0, msg=result.stderr + result.stdout)
+        self.assertIn("Raw data written:", result.stdout)
+        data = self.read_json(md_path)
+        raw_path = self.raw_path(md_path)
+        self.assertTrue(raw_path.exists())
+        raw = self.read_raw(md_path)
+
+        self.assertEqual(raw["schema"], "github-user-dossier-raw/v1")
+        self.assertEqual(raw["version"], "2.2.0")
+        self.assertEqual(raw["tool"], "github-user-dossier 2.2.0")
+        self.assertEqual(raw["target"]["login"], "alice")
+        self.assertIsNotNone(raw["completed_at"])
+        self.assertIn("Untrimmed GitHub REST API", raw["about"]["description"])
+        self.assertEqual(
+            raw["related_files"],
+            {
+                "markdown": md_path.name,
+                "dossier_json": md_path.with_suffix(".json").name,
+                "brief": None,
+            },
+        )
+        self.assertEqual(raw["warnings"], [])
+        self.assertEqual(raw["api"], data["api"])
+        self.assertEqual(raw["api"]["requests"], len(self.mock.state.requests))
+
+        # The standard dossier JSON stays trimmed and does not embed raw data.
+        self.assertEqual(data["schema"], "github-user-dossier/v1")
+        self.assertNotIn("raw", data)
+        self.assertNotIn("raw", data["options"])
+        self.assertNotIn("node_id", data["profile"])
+        self.assertNotIn("node_id", data["own_repos"][0])
+        self.assertNotIn("node_id", data["starred"][0]["repo"])
+
+        # Full profile and all own repositories (including the fork).
+        self.assertEqual(raw["profile"]["login"], "alice")
+        self.assertEqual(raw["profile"]["node_id"], "MDQ6VXNlcj1001")
+        self.assertFalse(raw["profile"]["site_admin"])
+        self.assertEqual(
+            {repo["name"] for repo in raw["own_repos"]},
+            {"forked-lib", "alpha", "beta", "gamma", "delta", "epsilon"},
+        )
+        self.assertTrue(any(repo["fork"] for repo in raw["own_repos"]))
+        self.assertTrue(all("node_id" in repo and "forks_url" in repo for repo in raw["own_repos"]))
+
+        # Full starred repository objects with star timestamps.
+        self.assertEqual([item["repo"]["name"] for item in raw["starred"]], ["tool-a", "tool-b", "tool-c", "tool-d"])
+        self.assertEqual(raw["starred"][0]["starred_at"], "2026-12-15T00:00:00Z")
+        self.assertIn("node_id", raw["starred"][0]["repo"])
+        self.assertIn("forks_url", raw["starred"][0]["repo"])
+
+        # Full following user objects, not just login + html_url.
+        self.assertEqual([item["login"] for item in raw["following"]], ["bob", "carol", "dave"])
+        self.assertIn("node_id", raw["following"][0])
+        self.assertFalse(raw["following"][0]["site_admin"])
+
+        # Full followed-user profiles and selected raw repositories.
+        self.assertEqual(set(raw["followed_users"]), {"bob", "carol", "dave"})
+        bob = raw["followed_users"]["bob"]
+        self.assertTrue(bob["done"])
+        self.assertEqual(bob["profile"]["login"], "bob")
+        self.assertEqual(bob["profile"]["node_id"], "MDQ6VXNlcj1002")
+        self.assertEqual([repo["name"] for repo in bob["repos"]], ["zeta", "eta", "theta"])
+        self.assertTrue(all("node_id" in repo and not repo["fork"] for repo in bob["repos"]))
+        self.assertEqual(len(raw["followed_users"]["carol"]["repos"]), 3)
+        self.assertEqual([repo["name"] for repo in raw["followed_users"]["dave"]["repos"]], ["solo"])
+
+        # Raw activity keeps event IDs and the complete payload; trimmed activity does not.
+        self.assertEqual(len(raw["activity"]), 5)
+        self.assertEqual(len(raw["activity"]), len(data["activity"]))
+        self.assertEqual(raw["activity"][0]["id"], "evt-1")
+        self.assertEqual(raw["activity"][0]["payload"]["commits"], [{"message": "one"}, {"message": "two"}])
+        self.assertNotIn("id", data["activity"][0])
+        self.assertNotIn("payload", data["activity"][0])
+
+        self.assertEqual(
+            raw["counts"],
+            {
+                "own_repos_all": 6,
+                "own_repos_non_fork": 5,
+                "starred_repos": 4,
+                "following_users": 3,
+                "followed_user_profiles": 3,
+                "followed_user_repos": 7,
+                "followed_users_done": 3,
+                "activity_events": 5,
+            },
+        )
+        self.assertNotIn("test-token", raw_path.read_text(encoding="utf-8"))
+
+    def test_raw_completed_resume_is_zero_request_and_preserves_data(self) -> None:
+        result, md_path = self.run_cli("--raw")
+        self.assertEqual(result.returncode, 0, msg=result.stderr + result.stdout)
+        requests_before = len(self.mock.state.requests)
+        before = self.read_raw(md_path)
+
+        result2, _ = self.run_cli("--raw", "--resume")
+        self.assertEqual(result2.returncode, 0, msg=result2.stderr + result2.stdout)
+        self.assertIn("Checkpoint already complete", result2.stderr)
+        self.assertEqual(len(self.mock.state.requests), requests_before)
+        after = self.read_raw(md_path)
+        self.assertEqual(after["completed_at"], before["completed_at"])
+        self.assertEqual(after["profile"], before["profile"])
+        self.assertEqual(after["starred"], before["starred"])
+        self.assertEqual(after["followed_users"], before["followed_users"])
+        self.assertEqual(after["activity"], before["activity"])
+        self.assertEqual(after["counts"], before["counts"])
+        self.assertEqual(after["api"], before["api"])
+
+    def test_raw_sidecar_survives_rate_limit_and_resumes(self) -> None:
+        self.mock.state.rate_limit_on = ("profile", "bob")
+        result, md_path = self.run_cli("--raw")
+        self.assertEqual(result.returncode, 2, msg=result.stderr + result.stdout)
+        self.assertIn("rate limit", result.stderr)
+        raw_path = self.raw_path(md_path)
+        self.assertTrue(raw_path.exists())
+        partial = self.read_raw(md_path)
+        self.assertIsNone(partial["completed_at"])
+        self.assertEqual(partial["profile"]["login"], "alice")
+        self.assertEqual(len(partial["starred"]), 4)
+        self.assertEqual(len(partial["activity"]), 5)
+        self.assertIn("bob", partial["followed_users"])
+        self.assertFalse(partial["followed_users"]["bob"]["done"])
+        self.assertEqual(partial["counts"]["following_users"], 3)
+        self.assertLess(partial["counts"]["followed_users_done"], 3)
+        self.assertIsNone(self.read_json(md_path)["completed_at"])
+
+        self.mock.state.rate_limit_on = None
+        result2, _ = self.run_cli("--raw", "--resume")
+        self.assertEqual(result2.returncode, 0, msg=result2.stderr + result2.stdout)
+        completed = self.read_raw(md_path)
+        self.assertIsNotNone(completed["completed_at"])
+        self.assertEqual(completed["counts"]["followed_users_done"], 3)
+        self.assertEqual(completed["counts"]["followed_user_profiles"], 3)
+        self.assertEqual(completed["counts"]["followed_user_repos"], 7)
+        self.assertEqual(completed["counts"]["activity_events"], 5)
+        self.assertTrue(all(entry["done"] for entry in completed["followed_users"].values()))
+
+        # Completed top-level steps were not requested again.
+        self.assertEqual(self.count_requests("/users/alice"), 1)
+        self.assertEqual(self.count_requests("/users/alice/repos"), 3)
+        self.assertEqual(self.count_requests("/users/alice/starred"), 2)
+        self.assertEqual(self.count_requests("/users/alice/following"), 2)
+        self.assertEqual(self.count_requests("/users/alice/events/public"), 3)
+        self.assertEqual(self.count_requests("/users/bob"), 2)  # one rate-limited attempt + one success
+
+    def test_raw_resume_requires_existing_raw_sidecar(self) -> None:
+        result, md_path = self.run_cli()  # complete checkpoint without --raw
+        self.assertEqual(result.returncode, 0, msg=result.stderr + result.stdout)
+        self.assertFalse(self.raw_path(md_path).exists())
+        requests_before = len(self.mock.state.requests)
+
+        result2, _ = self.run_cli("--raw", "--resume")
+        self.assertEqual(result2.returncode, 1)
+        self.assertIn("raw sidecar", result2.stderr)
+        self.assertIn("--refresh --raw", result2.stderr)
+        self.assertEqual(len(self.mock.state.requests), requests_before)
+        self.assertFalse(self.raw_path(md_path).exists())
+
+    def test_raw_resume_rejects_uncovered_checkpoint_data(self) -> None:
+        result, md_path = self.run_cli("--raw")
+        self.assertEqual(result.returncode, 0, msg=result.stderr + result.stdout)
+        raw_path = self.raw_path(md_path)
+        raw = self.read_raw(md_path)
+        raw["profile"] = None
+        raw_path.write_text(json.dumps(raw), encoding="utf-8")
+        requests_before = len(self.mock.state.requests)
+
+        result2, _ = self.run_cli("--raw", "--resume")
+        self.assertEqual(result2.returncode, 1)
+        self.assertIn("does not cover", result2.stderr)
+        self.assertIn("profile", result2.stderr)
+        self.assertIn("--refresh --raw", result2.stderr)
+        self.assertEqual(len(self.mock.state.requests), requests_before)
+
+    def test_raw_export_records_disabled_sections_and_warnings(self) -> None:
+        result, md_path = self.run_cli(
+            "--raw",
+            "--no-following-profiles",
+            "--following-repos",
+            "0",
+            "--events",
+            "0",
+        )
+        self.assertEqual(result.returncode, 0, msg=result.stderr + result.stdout)
+        raw = self.read_raw(md_path)
+        data = self.read_json(md_path)
+        self.assertIsNone(raw["activity"])
+        self.assertIsNone(data["activity"])
+        self.assertEqual(len(raw["following"]), 3)
+        self.assertEqual(raw["counts"]["following_users"], 3)
+        self.assertEqual(raw["counts"]["followed_users_done"], 3)
+        self.assertEqual(raw["counts"]["followed_user_profiles"], 0)
+        self.assertEqual(raw["counts"]["followed_user_repos"], 0)
+        self.assertEqual(raw["counts"]["activity_events"], 0)
+        for entry in raw["followed_users"].values():
+            self.assertTrue(entry["done"])
+            self.assertIsNone(entry["profile"])
+            self.assertIsNone(entry["repos"])
+        warnings = "\n".join(raw["warnings"])
+        self.assertIn("--no-following-profiles", warnings)
+        self.assertIn("--following-repos 0", warnings)
+        self.assertIn("--events 0", warnings)
 
 
 class UtilityTests(unittest.TestCase):

@@ -4,6 +4,33 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)；Markdown/JSON 输出结构带 `schema` 版本号（当前 `github-user-dossier/v1`）。
 
+## [2.2.0] - 2026-12-30
+
+原始 API 导出（rawdata）版本。
+
+### 新增
+
+- **三个版本均新增 `--raw` rawdata 导出**：在 Markdown 旁写入 `<stem>.raw.json`，schema 为 `github-user-dossier-raw/v1`，保留工具实际取回的未裁剪 GitHub REST API 对象：
+  - 原始 `profile`；全部原始 `own_repos`（含 Fork）；原始 `starred` `{starred_at, repo}`；原始 `following` 用户对象；
+  - 以登录名为键的 `followed_users`：原始资料、最新 N 个原始仓库、单个用户错误与完成状态；
+  - 原始 `activity`：完整事件对象与 `payload`（最多 `--events` 条；GitHub 最多提供最近 300 条）；
+  - 元数据：`about`、`counts`、`warnings`、`options`、`related_files`、`api`、时间戳与 `*_error` 字段。
+- **rawdata 感知的断点与续跑**：rawdata 先于主断点写入，在速率限制/中断时保留；`--resume --raw` 会校验覆盖范围。已完成断点 + 覆盖完整的 rawdata 可**零 API 请求**重新渲染；rawdata 缺失或未覆盖断点时会在任何 API 请求前报错，并提示改用 `--refresh --raw` 或新的输出路径。
+- **6 项 rawdata 测试**（共 47 项）：完整未裁剪的资料/仓库/关注/关注用户/事件对象；原始独有字段与完整事件 payload；已完成断点零请求 raw 续跑；限流时保存部分 rawdata 并续跑且不重复已完成步骤；缺失/未覆盖 rawdata 拒绝；禁用采集项警告。
+- **文档**：README / README.zh-CN 说明 rawdata 结构、未采集内容、续跑规则与如何交给另一个 AI；PRIVACY 文档补充本地 rawdata 旁路文件说明。
+
+### 变更
+
+- 版本升至 **2.2.0**。标准档案 schema **`github-user-dossier/v1` 不变**：Markdown、标准 JSON、简报与对比格式均未改动，rawdata 绝不嵌入标准 JSON。
+- `--raw` 属于输出选项，不写入采集选项；应在重新采集时使用，或在已有且覆盖完整的 rawdata 时配合 `--resume` 使用。
+- CI 冒烟检查新增三个版本 `--help` 中的 `--raw`；示例以 v2.2.0 重新生成。测试共 **47 项**。
+
+### 验证
+
+- **47 项离线测试全部通过**；**CI 在 Python 3.9 与 3.12 上通过**。
+- **维护者本人账号实测（仅本地验证，不外发）**：v2.2.0 英文版以 `--raw --events 300 --brief` 完成 **139 次 API 请求、0 失败、29 条最近公开动态、615 个 Star、61 个关注用户、177 个关注用户项目**。rawdata（**5.5 MB**）保留 **33 个资料字段（裁剪后 19 个）**、**每个仓库对象 82 个字段（裁剪后 22 个）**、**每个关注用户对象 19 个字段**、**29 条带完整 payload 的事件**；61 个关注用户全部完成，`warnings` 为空。随后对同一已完成断点运行 `--resume --raw --events 300`，不请求 GitHub API，数量与配额信息保持不变。rawdata 与生成文件仅保存在本地。
+- **虚构示例**：以 v2.2.0 重新生成并通过 `examples/build_demo.py --check`；不包含真实账号输出或 rawdata。
+
 ## [2.1.0] - 2026-12-30
 
 独立语言版本发布。
@@ -115,5 +142,6 @@
 - v1.x 断点仍可续跑；已完成断点离线重渲染且不回填动态，未完成断点按 2.0 默认在动态步骤采集（`--events 0` 可跳过）。
 - `events` 属于采集选项；在已有断点上修改需要 `--refresh` 或新输出路径。`lang`、`desc_chars`、`--compare`、`--brief`、`--quiet`、`--stdout` 为展示/输出选项，可在续跑时添加或修改。
 
+[2.2.0]: https://github.com/yy406907941-bot/github-user-dossier/releases/tag/v2.2.0
 [2.1.0]: https://github.com/yy406907941-bot/github-user-dossier/releases/tag/v2.1.0
 [2.0.1]: https://github.com/yy406907941-bot/github-user-dossier/releases/tag/v2.0.1

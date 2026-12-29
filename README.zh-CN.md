@@ -1,8 +1,8 @@
 # github-user-dossier（中文辅助文档）
 
-> 输入一个 GitHub 用户名，一键采集公开资料、自己的项目、Star 项目、全部关注用户及他们最新的公开项目、**最近公开动态**，并可选做**快照对比**与**紧凑 AI 简报**——输出便于 AI 分析的 Markdown 和完整 JSON。
+> 输入一个 GitHub 用户名，一键采集公开资料、自己的项目、Star 项目、全部关注用户及他们最新的公开项目、**最近公开动态**，并可选做**快照对比**、**紧凑 AI 简报**与**未裁剪原始 API 导出**——输出便于 AI 分析的 Markdown、完整 JSON 与可选 rawdata。
 
-[![version](https://img.shields.io/badge/version-2.1.0-2f81f7)](https://github.com/yy406907941-bot/github-user-dossier/releases/tag/v2.1.0)
+[![version](https://img.shields.io/badge/version-2.2.0-2f81f7)](https://github.com/yy406907941-bot/github-user-dossier/releases/tag/v2.2.0)
 [![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)](#快速开始)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -27,6 +27,7 @@
 | **最近公开动态**（2.0 新增） | GitHub 公开事件流，最多 300 条：Star、推送、PR、Issue、Release 等，默认 **30** 条；`--events 0` 关闭 |
 | **快照对比**（2.0 新增） | `--compare OLD.json` 与上一份档案做结构化差异：资料变化、数量变化、自己项目/Star/关注用户的新增、删除、更新 |
 | **紧凑 AI 简报**（2.0 新增） | `--brief` 生成 `<stem>.brief.md`，适合上下文有限的模型：自己项目、Star 信号、关注信号、最近动态、变化摘要 |
+| **原始 API 导出**（2.2 新增） | `--raw` 额外写入 `<stem>.raw.json`，保留脚本实际取回的**未裁剪 GitHub REST API 对象**（完整资料、仓库、用户、事件 payload 字段），供其他 AI 或程序分析 |
 | **给 AI 的速览** | 自动统计语言/Topics、Star 时间范围、最近推送、最近动态、失败计数，内嵌机器可读 JSON 与分析检查清单 |
 
 输出永远是**两个文件**：
@@ -34,7 +35,7 @@
 - `github-user-<用户名>.md`：主文档，直接投喂给 AI 或人阅读；
 - `github-user-<用户名>.json`：完整结构化数据，同时充当断点文件。
 
-可选再生成：紧凑简报（`--brief`）和/或对比变化（`--compare`，属于 JSON 的派生字段，不改变采集数据）。只使用 Python 标准库，只访问 GitHub REST API 的公开数据；不读取私有仓库、私有邮箱或任何未公开数据。无服务器、无遥测、无第三方依赖。
+可选再生成：紧凑简报（`--brief`）、对比变化（`--compare`，属于 JSON 的派生字段，不改变采集数据）和/或未裁剪原始 API 旁路文件（`--raw`）。只使用 Python 标准库，只访问 GitHub REST API 的公开数据；不读取私有仓库、私有邮箱或任何未公开数据。无服务器、无遥测、无第三方依赖。
 
 ## 快速开始
 
@@ -53,7 +54,8 @@ python3 gh_user_dossier.py demo-user
 
 # 输出（默认英文）：
 #   ./github-user-demo-user.md
-#   ./github-user-demo-user.json
+#   ./github-user-demo-user.json    （结构化档案 + 断点）
+# 加 --raw 还会生成 ./github-user-demo-user.raw.json
 ```
 
 中文版与双语版是独立脚本，直接运行即可：
@@ -81,6 +83,10 @@ python3 gh_user_dossier.py demo-user --refresh --compare github-user-demo-user.j
 
 # 完整流水线：刷新 + 对比 + 简报
 python3 gh_user_dossier.py demo-user --refresh --compare github-user-demo-user.json --brief
+
+# 额外导出未裁剪的 GitHub API 原始对象（交给另一个 AI 或自己的脚本分析）
+# 会在 Markdown 旁生成 <stem>.raw.json；需要重新采集
+python3 gh_user_dossier.py demo-user --refresh --raw --brief
 
 # 干净管道：Markdown 输出到 stdout，抑制进度提示
 python3 gh_user_dossier.py demo-user --stdout --quiet > demo-user.md
@@ -188,6 +194,49 @@ python3 gh_user_dossier.py demo-user --stdout --quiet --brief > demo-user.md
 - **`--events N`**、**`--compare OLD.json`**、**`--brief`** 如上所述。
 - 既有参数（`--following-repos`、`--include-forks`、`--no-following-profiles`、`--resume`、`--refresh`、`--desc-chars` 等）行为不变。
 
+## 原始 API 导出（rawdata）
+
+`--raw`（2.2 新增）会在 Markdown 与标准 JSON 旁额外写入一个旁路文件：
+
+```bash
+python3 gh_user_dossier.py <用户名> --refresh --raw --brief
+
+# github-user-<用户名>.md         主文档（人或 AI 阅读）
+# github-user-<用户名>.json       裁剪后的结构化档案 + 断点（schema 不变）
+# github-user-<用户名>.brief.md   紧凑 AI 简报
+# github-user-<用户名>.raw.json   未裁剪 rawdata（schema github-user-dossier-raw/v1）
+```
+
+Markdown、简报与标准档案 JSON 均不改变；rawdata 是独立文件，保留**GitHub REST API 实际返回的对象**，不裁剪字段。它是本工具实际取回数据的快照，不是账号的完整归档。
+
+| rawdata 键 | 内容 |
+| --- | --- |
+| `profile` | `GET /users/{login}` 的完整原始对象。 |
+| `own_repos` | `GET /users/{login}/repos?type=owner` 全部分页的原始仓库对象（包含 Fork）。 |
+| `starred` | `{starred_at, repo}` 列表；`repo` 是完整原始仓库对象，按 Star 时间倒序。 |
+| `following` | `GET /users/{login}/following` 返回的完整原始用户对象。 |
+| `followed_users` | 以登录名为键的映射：原始 `profile`、最新 N 个原始 `repos`、`profile_error` / `repos_error`、`done`、`processed_at`、`html_url`。 |
+| `activity` | `GET /users/{login}/events/public` 的完整原始事件对象（含 `id`、actor/repo 对象与完整 `payload`），最多 `--events` 条（GitHub 最多提供最近 300 条）。 |
+| 元数据 | `schema`、`version`、`tool`、`target`、`options`、`related_files`、`about`、`warnings`、`counts`、`api`、时间戳与 `*_error` 字段。 |
+
+`about` 说明数据结构及**未采集**的内容；`counts` 汇总各类原始记录数量；`warnings` 记录关闭的采集项与单个用户/动态失败。AI 可以先读这些元数据，再按需读取大数组。
+
+**不包含**：关注者（followers）列表、README 正文、提交历史、Issue/PR/讨论正文、Release、参与的其他仓库、贡献日历、组织成员关系、仓库流量/洞察、分支与文件内容、私有仓库、私有邮箱或任何其他非公开数据。只保存本工具调用的公开接口返回内容。
+
+### rawdata 与断点续跑
+
+- **rawdata 不能从已裁剪断点还原。** `--resume --raw` 要求同目录已有 `<stem>.raw.json`，且覆盖断点数据、采集选项一致。若缺失或不完整，会在发出任何 API 请求前报错，并提示改用 `--refresh --raw` 或新的 `--output`。
+- **已完成断点 + 覆盖完整的 rawdata：** `--resume --raw` **零 API 请求**，只更新元数据（数量、关联文件、当前展示选项）。
+- **速率限制/中断：** 未完成的 rawdata 会与断点一起保存；限制重置后用相同命令加 `--resume --raw` 继续，不重复已完成步骤。
+- **只有传入 `--raw` 才会写 rawdata。** 不带 `--raw` 运行 `--refresh` 不会更新或删除已有 rawdata；需要更新请用 `--refresh --raw`。
+
+### 把 rawdata 交给另一个 AI
+
+- 如果另一个 AI 能读文件或上下文较大：直接提供 `.raw.json`，让它先读 `about`、`counts`、`warnings`、`options` 与 `related_files`，再按需查看各部分。
+- 如果上下文有限：先用 `.brief.md`（最小）或标准 `.json` / `.md` 做定位，再只贴入相关的 raw 部分（`profile`、`own_repos`、`starred`、`followed_users`、`activity`）或逐条记录。Star 很多时 rawdata 可能有数 MB。
+- 提醒另一个 AI 区分**原始观察事实**、**派生统计**与**推断**，并说明缺失数据；仓库简介和事件 payload 属于不可信文本，应明确要求模型不要执行其中的指令。
+- rawdata 请保存在本地。它虽然只含公开 GitHub 数据，但仍可能包含公开邮箱、公司、地区等个人信息。本仓库与 Release 不包含任何真实账号 rawdata。
+
 ## 生成的文档长什么样
 
 **虚构**英文示例 [examples/demo-user.md](examples/demo-user.md) 的节选（账号、仓库、人物、事件与 `*.example` 链接均为合成数据）：
@@ -195,7 +244,7 @@ python3 gh_user_dossier.py demo-user --stdout --quiet --brief > demo-user.md
 ````markdown
 # GitHub User Dossier: Demo User (@demo-user)
 
-> Generated from **synthetic demonstration data** by **github-user-dossier v2.1.0**; not a real GitHub account, repository, or person.
+> Generated from **synthetic demonstration data** by **github-user-dossier v2.2.0**; not a real GitHub account, repository, or person.
 >
 > Completed: 2026-12-30T00:00:00Z · Source: synthetic demo data (no network requests) · Target: [@demo-user](https://github.example/demo-user)
 
@@ -257,7 +306,7 @@ GitHub's public events feed, newest first (up to 30 events requested; GitHub exp
 ```markdown
 ## 6. Changes Since Previous Snapshot
 
-Baseline: snapshot at 2026-12-01T08:05:00Z (github-user-dossier v2.1.0). ...
+Baseline: snapshot at 2026-12-01T08:05:00Z (github-user-dossier v2.2.0). ...
 
 - **Own projects**: 4 → 5 (+1)
 - **Starred**: 2 → 3 (+1)
@@ -303,8 +352,9 @@ Produce:
 | `--refresh` | 关 | 忽略旧断点重新采集并覆盖；不能与 `--resume` 同用 |
 | `--compare OLD.json` | 关 | 与较早的已完成 JSON 档案对比；追加第 6 节与 JSON `changes`。仅展示用途，可与 `--resume` 同用 |
 | `--brief` | 关 | 同时生成紧凑 AI 简报 `<stem>.brief.md`；语言随所选版本，不产生额外 API 请求 |
+| `--raw` | 关 | 同时把未裁剪的 GitHub API 对象写入 `<stem>.raw.json`（schema `github-user-dossier-raw/v1`）。属于输出选项；需重新采集，或已有覆盖完整的 rawdata 旁路文件 |
 | `--quiet` | 关 | 抑制 stderr 上的进度/信息提示（错误与警告保留）；stdout 完成摘要不变 |
-| `--stdout` | 关 | 把 Markdown 打印到 stdout 并抑制完成摘要行；JSON 与简报仍写文件 |
+| `--stdout` | 关 | 把 Markdown 打印到 stdout 并抑制完成摘要行；JSON、简报与（如请求）rawdata 仍写文件 |
 | `--no-gh-cli` | 关 | 不尝试 `gh auth token`；只用环境变量 |
 | `--request-delay SECONDS` | `0.1` | 两次 GitHub API 请求之间的最小间隔（测试可设 0） |
 | `--timeout SECONDS` | `20` | 单次请求超时 |
@@ -378,6 +428,7 @@ python3 gh_user_dossier.py <用户名> -o <同一个 .md> --resume
 
 - `--resume` 会校验 schema、目标用户与影响采集的选项（`following_repos`、`repo_sort`、`include_forks`、`fetch_following_profiles`、`events`）；不一致会明确报错，需要 `--refresh` 或新的 `--output`。
 - `desc_chars`、`--compare`、`--brief`、`--quiet`、`--stdout` 属于展示/输出选项，续跑时可以修改。`--compare`、`--brief` 可在已完成断点上追加，**零 API 请求**。
+- `--raw` 属于输出选项，但需要 rawdata 旁路文件：`--resume --raw` 要求已有覆盖断点且采集选项一致的 `<stem>.raw.json`。没有 `--raw` 生成的断点不能直接转换，必须用 `--refresh --raw` 重新采集或换新的 `--output`。已完成断点与对应 rawdata 齐全时，`--resume --raw` **零 API 请求**。
 - 输出语言由所选版本固定。要用另一种语言重新渲染同一份档案，请用对应版本脚本、同一个 `-o` 路径加 `--resume`；已完成断点**零 API 请求**重新渲染，并保留完成时间与配额信息；采集选项仍须一致。
 - **旧断点**（v1.0.x/v1.1.x，没有 `events`/`activity` 字段）：`--resume` 可接受。已完成旧断点以**零 API 请求**重新渲染，并在第 5 节显示旧断点说明；未完成旧断点继续采集，在 2.0 默认下于动态步骤采集最近动态（`--events 0` 可跳过）。要给已完成旧断点补动态，用 `--refresh --events N`。`--compare` 可以把旧的已完成 v1.x 档案当基线。
 - 断点损坏会给出清晰错误；用 `--refresh` 重新开始。
@@ -396,7 +447,7 @@ python3 gh_user_dossier.py <用户名> -o <同一个 .md> --resume
 // 结构示意。示例 JSON 使用合成演示数据并带有 "synthetic_example": true；真实采集不会设置该字段。
 {
   "schema": "github-user-dossier/v1",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "generated_at": "…",          // 首次开始采集的时间
   "updated_at": "…",
   "completed_at": "…",          // 完成时写入；未完成时为 null
@@ -437,7 +488,7 @@ python3 gh_user_dossier.py <用户名> -o <同一个 .md> --resume
   "activity_error": null,        // 动态获取失败时的错误文本
   "activity_fetched_at": "…",   // 未采集时为 null
   "changes": {                   // 仅使用 --compare 时存在
-    "compared_with": { "login": "…", "generated_at": "…", "completed_at": "…", "version": "2.1.0" },
+    "compared_with": { "login": "…", "generated_at": "…", "completed_at": "…", "version": "2.2.0" },
     "has_changes": true,
     "counts": { "own_projects": { "before": 5, "after": 5, "delta": 0 }, … },
     "profile": { "changed": { "bio": { "from": "…", "to": "…" } } },
@@ -452,11 +503,50 @@ python3 gh_user_dossier.py <用户名> -o <同一个 .md> --resume
 
 - 顶层 `own_repos` 保留**全部**公开仓库（含 Fork）与完整简介；`--include-forks` 只影响展示。
 - `following[].repos` 只保存选中的 N 个仓库；`profile_error` / `repos_error` 为字符串或 `null`。
-- `activity` 只保存裁剪后的公开事件（`type`、`created_at`、`repo`、`repo_url`、`meta`）；`meta` 字段随事件类型变化。原始 payload（提交信息、事件操作者资料等）不保存。
+- `activity` 只保存裁剪后的公开事件（`type`、`created_at`、`repo`、`repo_url`、`meta`）；`meta` 字段随事件类型变化。原始 payload（提交信息、事件操作者资料等）不保存在这里；只有可选的本地 rawdata 旁路文件（`--raw`）会保存。
 - `changes` 只在传入 `--compare` 时存在，是派生数据而非采集快照的一部分；简报不写入 JSON。
 - 所选版本决定 `options.lang`（`en`、`zh` 或 `both`）；各版本的 JSON 键名、数据与 schema 完全一致且保持英文。
 - `examples/` 下的虚构示例文件额外带有 `"synthetic_example": true`；CLI 真实采集从不设置该字段。它只把文档切换为“虚构演示数据”措辞。
 - **向后兼容**：v1.x 断点（没有 `options.events`、`activity`、`changes`）仍可续跑；已完成旧断点重新渲染时不回填 `activity`，未完成旧断点在 2.0 默认下续跑时可能在动态步骤采集（`--events 0` 可跳过）。`schema` 仍为 `github-user-dossier/v1`，新字段均为增量添加。
+
+### rawdata 旁路文件结构（`<stem>.raw.json`）
+
+rawdata 只在传入 `--raw` 时写入，使用独立于标准档案的 schema：
+
+```jsonc
+{
+  "schema": "github-user-dossier-raw/v1",
+  "version": "2.2.0",
+  "tool": "github-user-dossier 2.2.0",
+  "generated_at": "…",
+  "updated_at": "…",
+  "completed_at": "…",             // 未完成时为 null
+  "target": { "login": "demo-user", "url": "https://github.example/demo-user" },
+  "options": { "following_repos": 3, "events": 300, "lang": "en", … },
+  "related_files": { "markdown": "…", "dossier_json": "…", "brief": "…" },
+  "about": { "description": "…", "structure": { … }, "not_collected": [ … ], "notes": [ … ] },
+  "warnings": [ … ],
+  "api": { "requests": 0, "authenticated": true, "rate_limit": { … } },
+  "counts": { "own_repos_all": 0, "starred_repos": 0, "following_users": 0, "followed_users_done": 0, "activity_events": 0, … },
+  "profile": { … },                 // 原始 API 对象或 null
+  "own_repos": [ { … } ],           // 全部自己的原始仓库
+  "starred": [ { "starred_at": "…", "repo": { … } } ],
+  "following": [ { … } ],           // 原始用户对象
+  "followed_users": {
+    "someone": {
+      "login": "someone", "html_url": "…",
+      "profile": { … } | null, "profile_error": null | "…",
+      "repos": [ { … } ] | null, "repos_error": null | "…",
+      "done": true, "processed_at": "…"
+    }
+  },
+  "activity": [ { … } ] | null,     // 原始事件，含完整 payload
+  "activity_error": null | "…",
+  "activity_fetched_at": "…" | null
+}
+```
+
+CLI 不会设置 `synthetic_example`。本仓库与 Release 资产**不包含**真实 rawdata，只提供虚构 Markdown/JSON/简报示例。
 
 ## 隐私、伦理与局限
 
@@ -465,18 +555,18 @@ python3 gh_user_dossier.py <用户名> -o <同一个 .md> --resume
 - **是分析材料，不是人格判决**：Stars、关注、语言、推送时间与动态都受分发、团队、时机与平台机制影响；公开数据不等于真人。不要推断种族、宗教、健康、性取向、政治观点等敏感属性，也不要用于骚扰、歧视或拒绝服务。
 - **公开不等于可任意使用**：输出包含他人的公开资料、简介、项目、关注关系与公开事件元数据。请遵守 GitHub 服务条款、适用法律与所在组织规定，只用于合法、尊重的用途。
 - **快照会过时**：数据是采集时刻的公开快照；账号可能改名、删库或改变可见性。可重新采集；用 `--compare` 研究变化，而不要据此推断因果。
-- **未采集内容**：README 正文、提交历史、Issue/PR/讨论正文、贡献日历、组织成员关系、私有仓库、私有邮箱。事件元数据可能包含公开的 PR/Issue 标题与仓库名，但完整 payload 不保留。
+- **未采集内容**：README 正文、提交历史、Issue/PR/讨论正文、贡献日历、组织成员关系、私有仓库、私有邮箱。事件元数据可能包含公开的 PR/Issue 标题与仓库名；标准 JSON 只保存裁剪后的事件信息，可选的本地 `--raw` 旁路文件才会保存完整 payload。
 - **失败显式可见**：单个用户失败与可选动态失败都会在 Markdown/JSON 中标注，不会静默丢弃。
-- **本地设计**：无服务器、无遥测、无第三方请求，只访问你指定的 GitHub API 基地址。简报与对比数据都留在本地，请像保护完整档案一样保护所有生成文件。
+- **本地设计**：无服务器、无遥测、无第三方请求，只访问你指定的 GitHub API 基地址。简报、对比数据与可选 rawdata 都留在本地，请像保护完整档案一样保护所有生成文件。
 
 详见 [PRIVACY.zh-CN.md](PRIVACY.zh-CN.md)（中文）与 [PRIVACY.md](PRIVACY.md)（英文标准）。
 
 ## 示例与实测
 
 - **虚构示例**：英文[档案](examples/demo-user.md) + [简报](examples/demo-user.brief.md)、中文[档案](examples/demo-user.zh-CN.md) + [简报](examples/demo-user.zh-CN.brief.md)、双语[档案](examples/demo-user.bilingual.md) + [简报](examples/demo-user.bilingual.brief.md)，以及对应的 JSON 文件。目标是虚构的 **Demo User (@demo-user)**：5 个公开仓库（展示 4 个，忽略 1 个 Fork）、3 个 Star、3 个关注用户、9 个关注用户项目、6 条合成事件，以及一个合成对比基线（新增 1 个、更新 1 个项目；新增 1 个 Star；新增 1 个关注用户）。所有链接均使用 `*.example` 域名。英文档案 **284 行 / 14.7 KB**，简报 **62 行 / 5.1 KB**。所有文件均由 `examples/build_demo.py` 从同一份合成快照生成，明确标注为虚构，不包含真实 GitHub 数据，也不发起任何网络请求。
-- **离线测试**：**41 项** `unittest` 测试全部通过，使用本地模拟 GitHub API，覆盖分页、Star 时间、Fork 过滤、自定义 N、token 认证、速率限制 → 退出码 2 → 续跑、已完成断点零请求稳定性、续跑选项校验、共享引擎各语言模式（含中文帮助）、三个固定语言版本（默认语言正确、版本帮助、拒绝 `--lang`）、已完成与未完成旧断点、最近动态（默认/自定义/关闭/空/失败/速率限制）、快照对比（变化、无变化、切换语言、校验错误、双语 + 简报）、AI 简报，以及 `--quiet`/`--stdout`。不访问真实网络。
-- **维护者本人账号实测（仅本地验证，不外发）**：v2.1.0 英文版实测完成 **139 次 API 请求、0 次失败、28 条最近公开动态**；与上一份快照 `--compare` 报告 **1 个自己项目更新**、**Star +1**，其余数量无变化。随后用中文版与双语版对同一已完成断点 `--resume` 重新渲染，**零 API 请求**。生成的档案与简报仅保存在本地，本仓库及其 Release 资产不包含任何真实账号输出。
-- **CI**：GitHub Actions 在 **Python 3.9 与 3.12** 上运行离线测试、校验三个根目录版本与 `src/gh_user_dossier.py` 同步（`python3 tools/build_scripts.py --check`）、逐版本冒烟检查（`--version`/`--help`/拒绝 `--lang`），以及 `python examples/build_demo.py --check` 校验虚构示例与简报——见 [.github/workflows/ci.yml](.github/workflows/ci.yml)。
+- **离线测试**：**47 项** `unittest` 测试全部通过，使用本地模拟 GitHub API，覆盖分页、Star 时间、Fork 过滤、自定义 N、token 认证、速率限制 → 退出码 2 → 续跑、已完成断点零请求稳定性、续跑选项校验、共享引擎各语言模式（含中文帮助）、三个固定语言版本（默认语言正确、版本帮助、拒绝 `--lang`）、已完成与未完成旧断点、最近动态（默认/自定义/关闭/空/失败/速率限制）、快照对比（变化、无变化、切换语言、校验错误、双语 + 简报）、AI 简报、`--quiet`/`--stdout`，以及 rawdata 导出（完整未裁剪对象、原始独有字段与事件 payload、已完成断点零请求续跑、限流时保存部分 rawdata 并续跑、缺失/未覆盖 rawdata 拒绝、禁用项警告）。不访问真实网络。
+- **维护者本人账号实测（仅本地验证，不外发）**：v2.2.0 英文版以 `--raw --events 300 --brief` 实测完成 **139 次 API 请求、0 次失败、29 条最近公开动态、615 个 Star、61 个关注用户、177 个关注用户项目**。rawdata 旁路文件（**5.5 MB**）保留了 **33 个资料字段（裁剪后为 19 个）**、**每个仓库对象 82 个字段（裁剪后为 22 个）**、**每个关注用户对象 19 个字段**，以及 **29 条带完整 payload 的事件**；61 个关注用户全部完成，`warnings` 为空。随后对同一已完成断点运行 `--resume --raw --events 300`，提示 **不请求 GitHub API**，数量与配额信息保持不变。生成的档案、简报与 rawdata 仅保存在本地，本仓库及其 Release 资产不包含任何真实账号输出或 rawdata。
+- **CI**：GitHub Actions 在 **Python 3.9 与 3.12** 上运行离线测试、校验三个根目录版本与 `src/gh_user_dossier.py` 同步（`python3 tools/build_scripts.py --check`）、逐版本冒烟检查（`--version`/`--help`（含 `--raw`）/拒绝 `--lang`），以及 `python examples/build_demo.py --check` 校验虚构示例与简报——见 [.github/workflows/ci.yml](.github/workflows/ci.yml)。
 
 ## 开发与测试
 
@@ -507,7 +597,7 @@ github-user-dossier/
 │   └── gh_user_dossier.py              # 共享引擎 + 测试源码（支持 --lang）
 ├── tools/
 │   └── build_scripts.py                # 生成三个固定语言脚本
-├── tests/test_gh_user_dossier.py       # 41 项离线测试 + 本地模拟 GitHub API
+├── tests/test_gh_user_dossier.py       # 47 项离线测试 + 本地模拟 GitHub API
 ├── examples/
 │   ├── build_demo.py                   # 虚构演示数据的确定性生成器
 │   ├── README.md                       # 说明：本目录全部为虚构数据
@@ -535,6 +625,12 @@ github-user-dossier/
 <summary><strong>完整档案、简报和对比有什么区别？</strong></summary>
 
 **完整档案**包含全部采集项与方法说明；**简报**（`--brief`）是从同一快照压缩出的定位摘要；**对比**（`--compare OLD.json`）是与较早完成快照的结构化差异。简报与对比都是派生/展示输出，源头仍是完整 JSON 快照。一次运行可同时生成三者：`--refresh --compare old.json --brief`。
+</details>
+
+<details>
+<summary><strong>rawdata 是什么？怎么交给另一个 AI？</strong></summary>
+
+`--raw` 会在 Markdown 旁生成 `<stem>.raw.json`，保存本工具实际取回的未裁剪 GitHub API 对象（schema `github-user-dossier-raw/v1`），独立于标准档案 JSON。如果另一个 AI 能读文件，直接给它 raw 文件，并让它先读 `about`、`counts`、`warnings`、`options`；如果上下文有限，先给 `<stem>.brief.md` 或标准 JSON，再按需提供 raw 中的 `profile`、`own_repos`、`starred`、`followed_users`、`activity` 或单条记录。Star 很多时 raw 文件可能有数 MB。rawdata 不能从已裁剪断点还原：之前没加 `--raw` 就需要 `--refresh --raw` 重新采集；已有 rawdata 时，已完成断点 `--resume --raw` 零 API 请求。详见[原始 API 导出（rawdata）](#原始-api-导出rawdata)。
 </details>
 
 <details>

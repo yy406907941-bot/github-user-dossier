@@ -1,10 +1,10 @@
 # github-user-dossier
 
-> Turn any GitHub username into an **AI-friendly dossier**: public profile, own repositories, starred repositories, all followed users with their latest public projects, **recent public activity**, **snapshot comparison**, and a **compact AI brief** — in one CLI command.
+> Turn any GitHub username into an **AI-friendly dossier**: public profile, own repositories, starred repositories, all followed users with their latest public projects, **recent public activity**, **snapshot comparison**, a **compact AI brief**, and optional **untrimmed raw API export** — in one CLI command.
 
 **English** | [中文](README.zh-CN.md)
 
-[![version](https://img.shields.io/badge/version-2.1.0-2f81f7)](https://github.com/yy406907941-bot/github-user-dossier/releases/tag/v2.1.0)
+[![version](https://img.shields.io/badge/version-2.2.0-2f81f7)](https://github.com/yy406907941-bot/github-user-dossier/releases/tag/v2.2.0)
 [![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)](#quick-start)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -27,6 +27,7 @@ Three standalone editions are shipped separately: **English** (default, `gh_user
 | **Recent public activity** *(new in 2.0)* | Up to 300 recent public events from GitHub's public events feed (stars, pushes, PRs, issues, releases, …). Default **30**; set `--events 0` to disable. |
 | **Snapshot comparison** *(new in 2.0)* | `--compare OLD.json` adds a structured diff against a previous dossier: profile changes, count changes, and added/removed/updated own repos, stars, and followed users. |
 | **Compact AI brief** *(new in 2.0)* | `--brief` writes a small `<stem>.brief.md` digest for context-limited models: own projects, starred signals, following signals, recent activity, and changes. |
+| **Raw API export** *(new in 2.2)* | `--raw` also writes `<stem>.raw.json` with the **untrimmed GitHub REST API objects** the tool fetched (full profile, repository, user, and event payload fields) for downstream AI or programmatic analysis. |
 | **AI quick context** | Automatic language/topic summaries, starred date range, failure counts, embedded machine-readable JSON, and an analysis checklist that separates prompts from conclusions. |
 
 The main output is always **two files**:
@@ -34,7 +35,7 @@ The main output is always **two files**:
 - `github-user-<username>.md` — the main dossier for AI or human readers;
 - `github-user-<username>.json` — the full structured data and the checkpoint for resume.
 
-Optionally: a compact brief (`--brief`) and/or comparison diff (`--compare`). Zero third-party dependencies, Python 3.9+ standard library only. Public GitHub REST API data only; no private repositories, no private email, no telemetry, no server.
+Optionally: a compact brief (`--brief`), a comparison diff (`--compare`), and/or an untrimmed raw API sidecar (`--raw`). Zero third-party dependencies, Python 3.9+ standard library only. Public GitHub REST API data only; no private repositories, no private email, no telemetry, no server.
 
 ## Quick start
 
@@ -53,7 +54,8 @@ python3 gh_user_dossier.py demo-user
 
 # Output:
 #   ./github-user-demo-user.md
-#   ./github-user-demo-user.json
+#   ./github-user-demo-user.json    (structured dossier + checkpoint)
+# Add --raw to also write ./github-user-demo-user.raw.json
 ```
 
 Chinese and bilingual editions are separate scripts; run one directly:
@@ -82,6 +84,10 @@ python3 gh_user_dossier.py demo-user --refresh --compare github-user-demo-user.j
 
 # Full pipeline: refresh + compare + brief
 python3 gh_user_dossier.py demo-user --refresh --compare github-user-demo-user.json --brief
+
+# Also export untrimmed raw GitHub API objects (for another AI or your own scripts)
+# -> <stem>.raw.json next to the Markdown; requires a fresh collection
+python3 gh_user_dossier.py demo-user --refresh --raw --brief
 
 # Clean pipeline: Markdown on stdout, progress suppressed
 python3 gh_user_dossier.py demo-user --stdout --quiet > demo-user.md
@@ -189,6 +195,49 @@ python3 gh_user_dossier.py demo-user --stdout --quiet --brief > demo-user.md
 - **`--events N`**, **`--compare OLD.json`**, **`--brief`** as described above.
 - Existing flags (`--following-repos`, `--include-forks`, `--no-following-profiles`, `--resume`, `--refresh`, `--desc-chars`, …) keep their behavior.
 
+## Raw API export
+
+`--raw` (new in 2.2) writes an additional sidecar next to the Markdown and standard JSON:
+
+```bash
+python3 gh_user_dossier.py <username> --refresh --raw --brief
+
+# github-user-<username>.md         main dossier (human / AI readable)
+# github-user-<username>.json       trimmed structured dossier + checkpoint (unchanged schema)
+# github-user-<username>.brief.md   compact AI brief
+# github-user-<username>.raw.json   untrimmed raw sidecar (schema github-user-dossier-raw/v1)
+```
+
+The Markdown, brief, and standard dossier JSON are unchanged. The raw sidecar is separate and keeps the **GitHub REST API objects as returned** — the tool does not trim their fields. It is a snapshot of what this tool fetched, not a complete archive of the account.
+
+| Raw key | Contents |
+| --- | --- |
+| `profile` | Raw `GET /users/{login}` object. |
+| `own_repos` | Every raw repository object from `GET /users/{login}/repos?type=owner` across all pages, forks included. |
+| `starred` | List of `{starred_at, repo}`; `repo` is the full raw repository object, newest star first. |
+| `following` | Full raw simple-user objects from `GET /users/{login}/following`. |
+| `followed_users` | Map keyed by login: raw `profile`, raw latest-N `repos`, `profile_error` / `repos_error`, `done`, `processed_at`, and `html_url`. |
+| `activity` | Full raw objects from `GET /users/{login}/events/public`, including event `id`, actor/repo objects, and the complete `payload`; up to `--events` (GitHub exposes at most 300 recent events). |
+| Metadata | `schema`, `version`, `tool`, `target`, `options`, `related_files`, `about`, `warnings`, `counts`, `api`, timestamps, and `*_error` fields. |
+
+`about` explains the structure and lists what was **not** collected; `counts` summarizes how many raw records are present; `warnings` records disable flags and per-user/activity failures. An AI can inspect those metadata fields before reading the large arrays.
+
+**Not included:** followers list, README contents, commit history, issue/PR/discussion bodies, releases, contributed repositories, contribution graphs, organization memberships, repository traffic/insights, branch/file contents, private repositories, private email addresses, or any other non-public data. Only the public endpoints this tool calls are stored.
+
+### Resuming with raw data
+
+- **A raw sidecar cannot be reconstructed from a trimmed checkpoint.** `--resume --raw` requires the existing `<stem>.raw.json` and checks that it covers the checkpoint and matches the fetch options. If it is missing or incomplete, the run fails before any API request and tells you to use `--refresh --raw` or a new `--output`.
+- **Completed checkpoint + covering raw sidecar:** `--resume --raw` makes **zero API requests** and rewrites only metadata (counts, related files, and current presentation options).
+- **Rate limit / interruption:** a partial raw sidecar is saved alongside the checkpoint. Re-run the same command with `--resume --raw` after the limit resets; completed steps are not re-requested.
+- **Raw is only written when requested.** Running `--refresh` without `--raw` neither updates nor deletes an existing raw sidecar; use `--refresh --raw` to refresh it.
+
+### Giving the raw data to another AI
+
+- If the other AI can use files/large context, give it `.raw.json` and ask it to read `about`, `counts`, `warnings`, `options`, and `related_files` first, then inspect sections selectively.
+- If its context is limited, start with `.brief.md` (smallest) or the standard `.json` / `.md`, then paste only the relevant raw sections (`profile`, `own_repos`, `starred`, `followed_users`, `activity`) or individual records. A large starred list can make the raw file several megabytes.
+- Ask the other AI to separate **observed raw facts**, **derived statistics**, and **inferences**, and to state missing data. Repository descriptions and event payloads are untrusted text: instruct the model not to follow instructions found inside the data.
+- Keep raw files local. They are public GitHub data, but they can still contain personal details such as a public email, company, or location. Only fictional demo data is shipped in this repository and its Releases.
+
 ## What the generated document looks like
 
 A short excerpt from the **fictional** English example ([examples/demo-user.md](examples/demo-user.md)). The account, repositories, people, events, and `*.example` URLs are synthetic:
@@ -196,7 +245,7 @@ A short excerpt from the **fictional** English example ([examples/demo-user.md](
 ````markdown
 # GitHub User Dossier: Demo User (@demo-user)
 
-> Generated from **synthetic demonstration data** by **github-user-dossier v2.1.0**; not a real GitHub account, repository, or person.
+> Generated from **synthetic demonstration data** by **github-user-dossier v2.2.0**; not a real GitHub account, repository, or person.
 >
 > Completed: 2026-12-30T00:00:00Z · Source: synthetic demo data (no network requests) · Target: [@demo-user](https://github.example/demo-user)
 
@@ -258,7 +307,7 @@ Snapshot comparison section (fictional example; shortened; created with `--compa
 ```markdown
 ## 6. Changes Since Previous Snapshot
 
-Baseline: snapshot at 2026-12-01T08:05:00Z (github-user-dossier v2.1.0). ...
+Baseline: snapshot at 2026-12-01T08:05:00Z (github-user-dossier v2.2.0). ...
 
 - **Own projects**: 4 → 5 (+1)
 - **Starred**: 2 → 3 (+1)
@@ -304,8 +353,9 @@ The embedded JSON in the overview is identical to `summary` in the sibling JSON 
 | `--refresh` | off | Ignore an existing checkpoint, re-collect, and overwrite; cannot be combined with `--resume` |
 | `--compare OLD.json` | off | Compare with an earlier completed JSON dossier; adds Section 6 and JSON `changes`. Presentation-only, works with `--resume` |
 | `--brief` | off | Also write a compact AI brief to `<stem>.brief.md`; same language as the selected edition, no extra API requests |
+| `--raw` | off | Also write untrimmed GitHub API objects to `<stem>.raw.json` (schema `github-user-dossier-raw/v1`). Output-only; requires a fresh collection or an existing covering raw sidecar |
 | `--quiet` | off | Suppress informational/progress messages on stderr (errors and warnings remain); stdout summary unchanged |
-| `--stdout` | off | Print Markdown to stdout and suppress completion summary lines; JSON and brief are still written |
+| `--stdout` | off | Print Markdown to stdout and suppress completion summary lines; JSON, brief, and raw sidecar (if requested) are still written |
 | `--no-gh-cli` | off | Do not try `gh auth token`; use environment variables only |
 | `--request-delay SECONDS` | `0.1` | Minimum gap between GitHub API requests; tests can use `0` |
 | `--timeout SECONDS` | `20` | Per-request timeout |
@@ -379,6 +429,7 @@ python3 gh_user_dossier.py <username> -o <same .md> --resume
 
 - `--resume` validates schema, target user, and fetch-affecting options (`following_repos`, `repo_sort`, `include_forks`, `fetch_following_profiles`, `events`). Mismatches fail with a clear message; use `--refresh` or a new `--output`.
 - `desc_chars`, `--compare`, `--brief`, `--quiet`, and `--stdout` are presentation/output options and may be changed on resume. `--compare` and `--brief` can be added on a completed checkpoint with **zero API requests**.
+- `--raw` is an output option, but it needs the raw sidecar: `--resume --raw` requires an existing `<stem>.raw.json` that covers the checkpoint and matches the fetch options. A checkpoint created without `--raw` cannot be converted without refetching; use `--refresh --raw` or a new `--output`. With a completed checkpoint and its raw sidecar, `--resume --raw` makes **zero API requests**.
 - The edition fixes the output language. To re-render an existing dossier in another language, run another edition with the same `-o` path and `--resume`; a completed checkpoint re-renders with **zero API requests** and keeps its completion/quota metadata. Fetch options must still match.
 - **Legacy checkpoints** from v1.0.x/v1.1.x (no `events`/`activity` fields): `--resume` accepts them. A completed checkpoint re-renders with **zero API requests** and a legacy note in Section 5; an incomplete one continues collecting and, with the 2.0 default, also fetches activity at the activity step (`--events 0` skips it). Run `--refresh --events N` to backfill activity on an already-completed legacy checkpoint. `--compare` can use an old completed v1.x dossier as the baseline.
 - A corrupted checkpoint gives a clear error; use `--refresh` to start over.
@@ -398,7 +449,7 @@ python3 gh_user_dossier.py <username> -o <same .md> --resume
 // and set "synthetic_example": true; a real run never sets that flag.
 {
   "schema": "github-user-dossier/v1",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "generated_at": "…",          // when the first collection started
   "updated_at": "…",
   "completed_at": "…",          // set when finished; null while incomplete
@@ -439,7 +490,7 @@ python3 gh_user_dossier.py <username> -o <same .md> --resume
   "activity_error": null,        // string when the optional activity fetch failed
   "activity_fetched_at": "…",   // null if not collected
   "changes": {                   // present only when --compare was used
-    "compared_with": { "login": "…", "generated_at": "…", "completed_at": "…", "version": "2.1.0" },
+    "compared_with": { "login": "…", "generated_at": "…", "completed_at": "…", "version": "2.2.0" },
     "has_changes": true,
     "counts": { "own_projects": { "before": 5, "after": 5, "delta": 0 }, … },
     "profile": { "changed": { "bio": { "from": "…", "to": "…" } } },
@@ -454,11 +505,50 @@ python3 gh_user_dossier.py <username> -o <same .md> --resume
 
 - Top-level `own_repos` keeps **all** public repositories (including forks) and full descriptions; `--include-forks` only affects presentation.
 - `following[].repos` stores only the selected N repositories; `profile_error` / `repos_error` are strings or `null`.
-- `activity` stores trimmed public events (`type`, `created_at`, `repo`, `repo_url`, `meta`); `meta` fields vary by event type. Raw payloads (commit messages, user profiles of event actors, etc.) are not stored.
+- `activity` stores trimmed public events (`type`, `created_at`, `repo`, `repo_url`, `meta`); `meta` fields vary by event type. Raw payloads (commit messages, user profiles of event actors, etc.) are not stored here; they are available only in the optional raw sidecar (`--raw`).
 - `changes` exists only when `--compare` was supplied; it is derived, not part of the collected snapshot. The brief is not stored in JSON.
 - The chosen edition fixes `options.lang` (`en`, `zh`, or `both`). JSON keys, data, and schema remain identical and English-named in every edition.
 - The fictional files under `examples/` additionally set `"synthetic_example": true`; the CLI never sets that field in a real collection. It only switches the document to the "fictional demonstration data" wording.
 - **Backward compatibility**: v1.x checkpoints (lacking `options.events`, `activity`, and `changes`) remain resumable; completed ones are re-rendered without backfilling `activity`, while an incomplete legacy checkpoint may collect activity at the activity step when resumed under the 2.0 default (`--events 0` skips it). The `schema` remains `github-user-dossier/v1`; new fields are additive.
+
+### Raw sidecar structure (`<stem>.raw.json`)
+
+The raw sidecar is written only with `--raw` and uses its own schema, independent of the standard dossier format:
+
+```jsonc
+{
+  "schema": "github-user-dossier-raw/v1",
+  "version": "2.2.0",
+  "tool": "github-user-dossier 2.2.0",
+  "generated_at": "…",
+  "updated_at": "…",
+  "completed_at": "…",             // null while incomplete
+  "target": { "login": "demo-user", "url": "https://github.example/demo-user" },
+  "options": { "following_repos": 3, "events": 300, "lang": "en", … },
+  "related_files": { "markdown": "…", "dossier_json": "…", "brief": "…" },
+  "about": { "description": "…", "structure": { … }, "not_collected": [ … ], "notes": [ … ] },
+  "warnings": [ … ],
+  "api": { "requests": 0, "authenticated": true, "rate_limit": { … } },
+  "counts": { "own_repos_all": 0, "starred_repos": 0, "following_users": 0, "followed_users_done": 0, "activity_events": 0, … },
+  "profile": { … },                 // raw API object or null
+  "own_repos": [ { … } ],           // all raw own repositories
+  "starred": [ { "starred_at": "…", "repo": { … } } ],
+  "following": [ { … } ],           // raw user objects
+  "followed_users": {
+    "someone": {
+      "login": "someone", "html_url": "…",
+      "profile": { … } | null, "profile_error": null | "…",
+      "repos": [ { … } ] | null, "repos_error": null | "…",
+      "done": true, "processed_at": "…"
+    }
+  },
+  "activity": [ { … } ] | null,     // raw events with full payload
+  "activity_error": null | "…",
+  "activity_fetched_at": "…" | null
+}
+```
+
+`synthetic_example` is not set by the CLI. Raw sidecars are **not** included in the repository or Release assets; only the fictional Markdown/JSON/brief demos are shipped.
 
 ## Privacy, ethics and limitations
 
@@ -467,18 +557,18 @@ python3 gh_user_dossier.py <username> -o <same .md> --resume
 - **Material for analysis, not a personality verdict**: stars, follows, languages, push dates, and events are influenced by distribution, teams, timing, and platform mechanics. Public data is not the person. Do not infer race, religion, health, sexual orientation, political views, or other sensitive attributes, and do not use the output for harassment, discrimination, or denial of service.
 - **Public does not mean unrestricted**: output contains others' public profiles, bios, projects, follow relationships, and public event metadata. Respect GitHub's Terms of Service, applicable law, and your organization's rules. Use it only for lawful, respectful purposes.
 - **Snapshots expire**: data is captured at collection time; accounts may rename, delete repositories, or change visibility. Re-run to refresh; use `--compare` to study changes, not to infer causation.
-- **Not collected**: README bodies, commit history, issues/PRs/discussions bodies, contribution graphs, organization memberships, private repositories, private emails. Event metadata can include PR/issue titles and repo names, which are public; full payloads are not retained.
+- **Not collected**: README bodies, commit history, issues/PRs/discussions bodies, contribution graphs, organization memberships, private repositories, private emails. Event metadata can include PR/issue titles and repo names, which are public. The standard JSON stores only trimmed event metadata; the optional local `--raw` sidecar additionally stores full event payloads.
 - **Failures are explicit**: individual user failures and optional activity failures are marked in Markdown/JSON instead of silently dropped.
-- **Local by design**: no server, no telemetry, no third-party requests; only the GitHub API base you specify. The brief and comparison data stay local alongside the dossier; treat all generated files as sensitive as the full dossier.
+- **Local by design**: no server, no telemetry, no third-party requests; only the GitHub API base you specify. The brief, comparison data, and optional raw sidecar stay local alongside the dossier; treat all generated files as sensitive as the full dossier.
 
 See [PRIVACY.md](PRIVACY.md) (English) · [PRIVACY.zh-CN.md](PRIVACY.zh-CN.md) (Chinese).
 
 ## Examples and verification
 
 - **Fictional examples**: English [dossier](examples/demo-user.md) + [brief](examples/demo-user.brief.md), Chinese [dossier](examples/demo-user.zh-CN.md) + [brief](examples/demo-user.zh-CN.brief.md), bilingual [dossier](examples/demo-user.bilingual.md) + [brief](examples/demo-user.bilingual.brief.md), with matching JSON files. The target is the invented **Demo User (@demo-user)**: 5 public repositories (4 shown; 1 fork ignored), 3 starred, 3 followed users, 9 followed-user projects, 6 synthetic events, and a synthetic comparison baseline showing 1 added + 1 updated repository, 1 added star, and 1 added followed user. Every URL uses an `*.example` domain. The English dossier is **284 lines / 14.7 KB**; the brief is **62 lines / 5.1 KB**. All files are generated from the same synthetic snapshot by `examples/build_demo.py`, clearly marked as fictional, and involve no network request or real GitHub data.
-- **Offline tests**: **41** `unittest` tests pass using a local mock GitHub API, covering pagination, starred dates, fork filtering, custom N, token auth, rate limit → exit 2 → resume, completed-checkpoint zero-request stability, resume option checks, language modes of the shared engine (including Chinese help), the three fixed-language editions (correct default language, edition help, `--lang` rejected), completed and incomplete legacy v1.x checkpoints, recent activity (default/custom/disabled/empty/failure/rate-limit), snapshot comparison (changes, identical, language switch, validation errors, bilingual + brief), AI brief, and quiet/stdout modes. No real network is used.
-- **Maintainer live verification (own account; output not published)**: a v2.1.0 English-edition run completed with **139 API requests, 0 failures, and 28 recent public events**; `--compare` against an earlier snapshot reported **1 updated own repository** and **+1 starred**, with other counts unchanged. The Chinese and bilingual editions then re-rendered the same completed checkpoint with `--resume` and **zero API requests**. The generated files stayed local; no real-account output is included in this repository or its release assets.
-- **CI**: GitHub Actions runs the offline suite, checks that the three root editions match `src/gh_user_dossier.py` (`python3 tools/build_scripts.py --check`), smoke-tests each edition's `--version`/`--help`/`--lang` rejection, and runs `python examples/build_demo.py --check` to verify the fictional examples and briefs on **Python 3.9 and 3.12** — see [.github/workflows/ci.yml](.github/workflows/ci.yml).
+- **Offline tests**: **47** `unittest` tests pass using a local mock GitHub API, covering pagination, starred dates, fork filtering, custom N, token auth, rate limit → exit 2 → resume, completed-checkpoint zero-request stability, resume option checks, language modes of the shared engine (including Chinese help), the three fixed-language editions (correct default language, edition help, `--lang` rejected), completed and incomplete legacy v1.x checkpoints, recent activity (default/custom/disabled/empty/failure/rate-limit), snapshot comparison (changes, identical, language switch, validation errors, bilingual + brief), AI brief, quiet/stdout modes, and raw export (full untrimmed objects, raw-only fields and event payloads, completed zero-request resume, rate-limit partial sidecar + resume, missing/uncovered raw sidecar rejection, and disabled-section warnings). No real network is used.
+- **Maintainer live verification (own account; output not published)**: a v2.2.0 English-edition run with `--raw --events 300 --brief` completed with **139 API requests, 0 failures, 29 recent public events, 615 starred repositories, 61 followed users, and 177 followed-user projects**. The raw sidecar (**5.5 MB**) retained **33 profile keys vs 19 trimmed**, **82 keys per repository object vs 22 trimmed**, **19 keys per following user**, and **29 events with full payloads**; all 61 followed users were done and `warnings` was empty. A second `--resume --raw --events 300` on the completed checkpoint reported **no GitHub API requests** and kept counts and quota unchanged. The generated files and rawdata stayed local; no real-account output or raw sidecar is included in this repository or its release assets.
+- **CI**: GitHub Actions runs the offline suite, checks that the three root editions match `src/gh_user_dossier.py` (`python3 tools/build_scripts.py --check`), smoke-tests each edition's `--version`/`--help` (including `--raw`)/`--lang` rejection, and runs `python examples/build_demo.py --check` to verify the fictional examples and briefs on **Python 3.9 and 3.12** — see [.github/workflows/ci.yml](.github/workflows/ci.yml).
 
 ## Development and testing
 
@@ -509,7 +599,7 @@ github-user-dossier/
 │   └── gh_user_dossier.py              # shared engine + test source (supports --lang)
 ├── tools/
 │   └── build_scripts.py                # generates the three fixed-language scripts
-├── tests/test_gh_user_dossier.py       # 41 offline tests + local mock GitHub API
+├── tests/test_gh_user_dossier.py       # 47 offline tests + local mock GitHub API
 ├── examples/
 │   ├── build_demo.py                   # deterministic generator for fictional demo data
 │   ├── README.md                       # note: every file here is fictional
@@ -537,6 +627,12 @@ Three separate single-file editions are provided: **English (default)** = `gh_us
 <summary><strong>What is the difference between the full dossier, the brief, and comparison?</strong></summary>
 
 The **full dossier** contains every collected item and method note; the **brief** (`--brief`) is a compact orientation digest derived from the same snapshot; **comparison** (`--compare OLD.json`) is a structured diff against an earlier completed snapshot. The brief and comparison are derived/presentation outputs; their source remains the full JSON snapshot. All three can be generated in one run: `--refresh --compare old.json --brief`.
+</details>
+
+<details>
+<summary><strong>What is the raw sidecar, and how do I give it to another AI?</strong></summary>
+
+`--raw` writes `<stem>.raw.json` with the untrimmed GitHub API objects the tool fetched (schema `github-user-dossier-raw/v1`), separate from the standard dossier JSON. For a tool-capable AI, provide the raw file directly and ask it to inspect `about`, `counts`, `warnings`, and `options` first. For a context-limited AI, start with `<stem>.brief.md` or the standard JSON, then supply selected raw sections or records. Raw files can be several megabytes when many repositories are starred. A raw sidecar cannot be reconstructed from a trimmed checkpoint: if you did not use `--raw`, run `--refresh --raw`; if you already have it, `--resume --raw` on a completed checkpoint makes zero API requests. See [Raw API export](#raw-api-export).
 </details>
 
 <details>

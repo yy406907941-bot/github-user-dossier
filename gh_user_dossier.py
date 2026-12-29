@@ -49,8 +49,9 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 from urllib import error, parse, request
 
-__version__ = "2.1.0"
+__version__ = "2.2.0"
 SCHEMA = "github-user-dossier/v1"
+RAW_SCHEMA = "github-user-dossier-raw/v1"
 DEFAULT_API_BASE = "https://api.github.com"
 USER_AGENT = f"github-user-dossier/{__version__}"
 DEFAULT_FOLLOWING_REPOS = 3
@@ -201,6 +202,32 @@ MESSAGES: Dict[str, Dict[str, str]] = {
         "using_activity": "Using checkpoint: {count} recent public events already collected",
         "activity_failed": "Warning: recent public activity was not collected: {error}",
         "brief_written": "Brief written: {path}",
+        "raw_written": "Raw data written: {path}",
+        "raw_missing_on_resume": (
+            "Cannot resume with --raw: raw sidecar {path} not found. Raw data cannot be "
+            "reconstructed from the trimmed checkpoint; run again with --refresh --raw "
+            "(or use a fresh --output)."
+        ),
+        "raw_read_error": (
+            "Cannot read raw sidecar {path}: {error}. Use --refresh --raw to rebuild it, "
+            "or choose a new --output."
+        ),
+        "raw_schema": (
+            "Incompatible raw sidecar format (expected schema {schema}). "
+            "Use --refresh --raw to rebuild it, or choose a new --output."
+        ),
+        "raw_wrong_user": (
+            "Raw sidecar belongs to a different user ({found!r}), not the requested target "
+            "{login!r}. Use --refresh --raw or choose a new --output."
+        ),
+        "raw_options": (
+            "Raw sidecar collection options differ from this run: {details}. "
+            "Use --refresh --raw to rebuild it."
+        ),
+        "raw_incomplete": (
+            "The checkpoint contains data that the raw sidecar {path} does not cover ({detail}). "
+            "Use --refresh --raw to rebuild it."
+        ),
         "compare_read_error": "Cannot read comparison snapshot {path}: {error}.",
         "compare_schema": "Comparison snapshot has an incompatible schema (expected {schema}).",
         "compare_wrong_user": (
@@ -298,6 +325,29 @@ MESSAGES: Dict[str, Dict[str, str]] = {
         "using_activity": "使用断点：已有 {count} 条最近公开动态",
         "activity_failed": "警告：未能获取最近公开动态：{error}",
         "brief_written": "AI 简报已生成：{path}",
+        "raw_written": "原始数据已生成：{path}",
+        "raw_missing_on_resume": (
+            "无法在 --resume 时使用 --raw：未找到原始数据旁路文件 {path}。"
+            "已裁剪的断点无法还原原始数据；请使用 --refresh --raw 重新采集，或更换 --output。"
+        ),
+        "raw_read_error": (
+            "无法读取原始数据旁路文件 {path}：{error}。请使用 --refresh --raw 重建，或更换 --output。"
+        ),
+        "raw_schema": (
+            "原始数据旁路文件格式不兼容（期望 schema {schema}）。"
+            "请使用 --refresh --raw 重建，或更换 --output。"
+        ),
+        "raw_wrong_user": (
+            "原始数据旁路文件属于另一个用户（{found!r}），与本次目标 {login!r} 不一致。"
+            "请使用 --refresh --raw 或更换 --output。"
+        ),
+        "raw_options": (
+            "原始数据旁路文件的采集选项与本次不一致：{details}。请使用 --refresh --raw 重建。"
+        ),
+        "raw_incomplete": (
+            "断点中包含原始数据旁路文件 {path} 未覆盖的数据（{detail}）。"
+            "请使用 --refresh --raw 重建。"
+        ),
         "compare_read_error": "无法读取对比快照 {path}：{error}。",
         "compare_schema": "对比快照的 schema 不兼容（期望 {schema}）。",
         "compare_wrong_user": "对比快照属于另一个用户（{found!r}），与本次目标 {login!r} 不一致。",
@@ -868,7 +918,12 @@ def fetch_starred(client: GitHubClient, login: str) -> List[Dict[str, Any]]:
     return results
 
 
-def fetch_following(client: GitHubClient, login: str) -> List[Dict[str, Any]]:
+def fetch_following(
+    client: GitHubClient,
+    login: str,
+    *,
+    raw_out: Optional[List[Dict[str, Any]]] = None,
+) -> List[Dict[str, Any]]:
     results: List[Dict[str, Any]] = []
     seen = set()
     for page in client.paginate(
@@ -884,6 +939,8 @@ def fetch_following(client: GitHubClient, login: str) -> List[Dict[str, Any]]:
             if user_login in seen:
                 continue
             seen.add(user_login)
+            if raw_out is not None:
+                raw_out.append(item)
             results.append(
                 {
                     "login": user_login,
@@ -1032,6 +1089,7 @@ def fetch_public_events(
     login: str,
     *,
     limit: int,
+    raw_out: Optional[List[Dict[str, Any]]] = None,
 ) -> List[Dict[str, Any]]:
     """Fetch up to ``limit`` public events (GitHub exposes at most 300)."""
     if limit <= 0:
@@ -1046,6 +1104,8 @@ def fetch_public_events(
                 continue
             trimmed = trim_event(item)
             if trimmed is not None:
+                if raw_out is not None:
+                    raw_out.append(item)
                 collected.append(trimmed)
             if len(collected) >= limit:
                 return collected[:limit]
@@ -1114,6 +1174,299 @@ def trim_repo(repo: Dict[str, Any]) -> Dict[str, Any]:
         "updated_at": repo.get("updated_at"),
         "pushed_at": repo.get("pushed_at"),
     }
+
+
+# ---------------------------------------------------------------------------
+# Optional raw API export (untrimmed GitHub objects)
+# ---------------------------------------------------------------------------
+
+
+def rawdata_path_for(md_path: Path) -> Path:
+    """Return the raw sidecar path for a Markdown output (e.g. foo.md -> foo.raw.json)."""
+    return md_path.with_suffix(".raw.json")
+
+
+def raw_about() -> Dict[str, Any]:
+    """Static, AI-readable metadata explaining what the raw sidecar contains."""
+    return {
+        "description": (
+            "Untrimmed GitHub REST API response objects captured by github-user-dossier --raw. "
+            "Fields inside the raw API objects are preserved as returned by GitHub; the Markdown, "
+            "brief, and standard dossier JSON are separate derived outputs."
+        ),
+        "structure": {
+            "profile": "Raw GET /users/{login} object.",
+            "own_repos": "All raw GET /users/{login}/repos?type=owner objects across pagination (forks included).",
+            "starred": "List of {starred_at, repo}; repo is the raw repository object from GET /users/{login}/starred.",
+            "following": "Raw simple-user objects from GET /users/{login}/following.",
+            "followed_users": (
+                "Map keyed by login: {login, html_url, profile, profile_error, repos, repos_error, "
+                "done, processed_at}. profile is the raw GET /users/{login} object; repos are the raw "
+                "repository objects selected for the latest-N view."
+            ),
+            "activity": (
+                "Raw objects from GET /users/{login}/events/public, including the full payload, "
+                "up to --events (GitHub exposes at most 300 recent public events)."
+            ),
+        },
+        "not_collected": [
+            "Followers list (this tool collects followed users, not followers).",
+            "README files, commit history, issue/PR/discussion bodies, releases, or contributed-repository details.",
+            "Contribution graphs, organization memberships, private repositories, private email addresses, or any non-public data.",
+            "Repository traffic, insights, stargazers lists, or branch/file contents.",
+        ],
+        "notes": [
+            "Only public data returned by GitHub REST API v3 is included; fields may be absent when GitHub omits them.",
+            "starred and followed_users[].repos follow the tool's pagination/latest-N options recorded under options; own_repos includes all public own repositories (including forks).",
+            "Errors and partial collection are recorded in *_error fields and warnings; this is a snapshot, not a complete archive of the account.",
+            "This file can contain personal data. Keep it private and follow privacy and applicable law.",
+        ],
+    }
+
+
+def new_rawdata(login: str, options: Dict[str, Any]) -> Dict[str, Any]:
+    now = utc_now()
+    return {
+        "schema": RAW_SCHEMA,
+        "version": __version__,
+        "tool": f"github-user-dossier {__version__}",
+        "generated_at": now,
+        "updated_at": now,
+        "completed_at": None,
+        "target": {
+            "login": login,
+            "url": f"https://github.com/{login}",
+        },
+        "options": dict(options),
+        "related_files": {},
+        "about": raw_about(),
+        "warnings": [],
+        "api": {},
+        "counts": {},
+        "profile": None,
+        "own_repos": None,
+        "starred": None,
+        "following": None,
+        "followed_users": {},
+        "activity": None,
+        "activity_error": None,
+        "activity_fetched_at": None,
+    }
+
+
+def ensure_raw_followed_user(
+    raw: Dict[str, Any],
+    login: str,
+    html_url: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Get or initialize one raw followed-user record (used on fresh runs and resume)."""
+    followed_users = raw.get("followed_users")
+    if not isinstance(followed_users, dict):
+        followed_users = {}
+        raw["followed_users"] = followed_users
+    entry = followed_users.get(login)
+    if not isinstance(entry, dict):
+        entry = {}
+        followed_users[login] = entry
+    entry.setdefault("login", login)
+    entry.setdefault("html_url", html_url or f"https://github.com/{login}")
+    entry.setdefault("profile", None)
+    entry.setdefault("profile_error", None)
+    entry.setdefault("repos", None)
+    entry.setdefault("repos_error", None)
+    entry.setdefault("done", False)
+    entry.setdefault("processed_at", None)
+    return entry
+
+
+def raw_counts(raw: Dict[str, Any]) -> Dict[str, int]:
+    def as_list(value: Any) -> List[Any]:
+        return value if isinstance(value, list) else []
+
+    own_repos = [repo for repo in as_list(raw.get("own_repos")) if isinstance(repo, dict)]
+    starred = as_list(raw.get("starred"))
+    following = as_list(raw.get("following"))
+    followed_users = raw.get("followed_users")
+    users = (
+        [entry for entry in followed_users.values() if isinstance(entry, dict)]
+        if isinstance(followed_users, dict)
+        else []
+    )
+    return {
+        "own_repos_all": len(own_repos),
+        "own_repos_non_fork": sum(1 for repo in own_repos if not repo.get("fork")),
+        "starred_repos": len(starred),
+        "following_users": len(following),
+        "followed_user_profiles": sum(
+            1 for entry in users if isinstance(entry.get("profile"), dict)
+        ),
+        "followed_user_repos": sum(
+            len(entry["repos"])
+            for entry in users
+            if isinstance(entry.get("repos"), list)
+        ),
+        "followed_users_done": sum(1 for entry in users if entry.get("done")),
+        "activity_events": len(as_list(raw.get("activity"))),
+    }
+
+
+def raw_warnings(raw: Dict[str, Any], options: Dict[str, Any]) -> List[str]:
+    warnings: List[str] = []
+    if not options.get("fetch_following_profiles"):
+        warnings.append(
+            "Followed-user profiles were not requested (--no-following-profiles); "
+            "followed_users[].profile is null."
+        )
+    if int(options.get("following_repos") or 0) <= 0:
+        warnings.append(
+            "Followed-user repositories were not requested (--following-repos 0); "
+            "followed_users[].repos is null."
+        )
+    if int(options.get("events") or 0) <= 0:
+        warnings.append("Recent public activity was not requested (--events 0); activity is null.")
+    followed_users = raw.get("followed_users")
+    if isinstance(followed_users, dict):
+        for login in sorted(followed_users):
+            entry = followed_users.get(login)
+            if not isinstance(entry, dict):
+                continue
+            if entry.get("profile_error"):
+                warnings.append(f"Profile fetch failed for @{login}: {entry['profile_error']}")
+            if entry.get("repos_error"):
+                warnings.append(f"Repository fetch failed for @{login}: {entry['repos_error']}")
+    if raw.get("activity_error"):
+        warnings.append(f"Recent public activity fetch failed: {raw['activity_error']}")
+    return warnings
+
+
+def finalize_rawdata(
+    raw: Dict[str, Any],
+    data: Dict[str, Any],
+    options: Dict[str, Any],
+    *,
+    related_files: Optional[Dict[str, Optional[str]]] = None,
+) -> None:
+    raw["options"] = dict(options)
+    raw["api"] = dict(data.get("api") or {})
+    raw["completed_at"] = data.get("completed_at")
+    raw["activity_error"] = data.get("activity_error")
+    raw["activity_fetched_at"] = data.get("activity_fetched_at")
+    if related_files is not None:
+        raw["related_files"] = dict(related_files)
+    raw["counts"] = raw_counts(raw)
+    raw["warnings"] = raw_warnings(raw, options)
+
+
+def save_rawdata(path: Path, raw: Dict[str, Any]) -> None:
+    raw["updated_at"] = utc_now()
+    atomic_write_json(path, raw)
+
+
+def load_rawdata(
+    path: Path,
+    login: str,
+    options: Dict[str, Any],
+    lang: str = DEFAULT_LANG,
+) -> Dict[str, Any]:
+    if not path.exists():
+        raise UsageError(tr(lang, "raw_missing_on_resume", path=path))
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise UsageError(
+            tr(lang, "raw_read_error", path=path, error=exc)
+        ) from exc
+    if not isinstance(data, dict) or data.get("schema") != RAW_SCHEMA:
+        raise UsageError(tr(lang, "raw_schema", schema=RAW_SCHEMA))
+    target = data.get("target") or {}
+    if target.get("login") != login:
+        raise UsageError(
+            tr(
+                lang,
+                "raw_wrong_user",
+                found=target.get("login"),
+                login=login,
+            )
+        )
+    old_options = data.get("options") or {}
+    changed = []
+    for key in FETCH_OPTION_KEYS:
+        if old_options.get(key) != options.get(key):
+            changed.append(
+                tr(
+                    lang,
+                    "checkpoint_option_item",
+                    key=key,
+                    old=old_options.get(key),
+                    new=options.get(key),
+                )
+            )
+    if changed:
+        raise UsageError(
+            tr(
+                lang,
+                "raw_options",
+                details=("；" if ui_lang(lang) == "zh" else "; ").join(changed),
+            )
+        )
+    data.setdefault("related_files", {})
+    data.setdefault("about", raw_about())
+    data.setdefault("warnings", [])
+    data.setdefault("counts", {})
+    data.setdefault("followed_users", {})
+    return data
+
+
+def raw_coverage_gap(raw: Dict[str, Any], data: Dict[str, Any]) -> Optional[str]:
+    """Describe the first piece of checkpoint data not covered by the raw sidecar."""
+    if data.get("profile") is not None and not isinstance(raw.get("profile"), dict):
+        return "profile"
+    if data.get("own_repos") is not None and not isinstance(raw.get("own_repos"), list):
+        return "own_repos"
+    if data.get("starred") is not None and not isinstance(raw.get("starred"), list):
+        return "starred"
+    if data.get("following") is not None and not isinstance(raw.get("following"), list):
+        return "following"
+    if data.get("activity") is not None or data.get("activity_error") is not None:
+        if data.get("activity") is not None and not isinstance(raw.get("activity"), list):
+            return "activity"
+        if (
+            data.get("activity_error") is not None
+            and raw.get("activity_error") != data.get("activity_error")
+        ):
+            return "activity_error"
+    elif data.get("activity_fetched_at") and not raw.get("activity_fetched_at"):
+        return "activity_fetched_at"
+
+    raw_users = raw.get("followed_users")
+    raw_users = raw_users if isinstance(raw_users, dict) else {}
+    for entry in data.get("following") or []:
+        if not isinstance(entry, dict):
+            continue
+        user_login = entry.get("login") or "?"
+        raw_user = raw_users.get(user_login)
+        if not isinstance(raw_user, dict):
+            return f"followed_users.{user_login}"
+        if entry.get("profile") is not None and not isinstance(raw_user.get("profile"), dict):
+            return f"followed_users.{user_login}.profile"
+        if (
+            entry.get("profile_error") is not None
+            and raw_user.get("profile_error") != entry.get("profile_error")
+        ):
+            return f"followed_users.{user_login}.profile_error"
+        if entry.get("repos") is not None and not isinstance(raw_user.get("repos"), list):
+            return f"followed_users.{user_login}.repos"
+        if (
+            entry.get("repos_error") is not None
+            and raw_user.get("repos_error") != entry.get("repos_error")
+        ):
+            return f"followed_users.{user_login}.repos_error"
+        if entry.get("done") and not raw_user.get("done"):
+            return f"followed_users.{user_login}.done"
+
+    if data.get("completed_at") and not raw.get("completed_at"):
+        return "completed_at"
+    return None
 
 
 def repo_sort_key(repo: Dict[str, Any], repo_sort: str) -> Tuple[str, str]:
@@ -1223,10 +1576,16 @@ def collect_dossier(
     *,
     resume_data: Optional[Dict[str, Any]] = None,
     quiet: bool = False,
+    raw_path: Optional[Path] = None,
+    raw_data: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     data = resume_data if resume_data is not None else new_dossier(login, options)
     if resume_data is None:
         data["options"] = dict(options)
+    raw: Optional[Dict[str, Any]] = None
+    if raw_path is not None:
+        raw = raw_data if raw_data is not None else new_rawdata(login, options)
+        raw["options"] = dict(options)
     prior_requests = 0
     if resume_data is not None:
         prior_requests = int((data.get("api") or {}).get("requests") or 0)
@@ -1254,20 +1613,30 @@ def collect_dossier(
         ):
             new_api["rate_limit"] = prior_rate
         data["api"] = new_api
+        if raw is not None and raw_path is not None:
+            # Write the raw sidecar before the main checkpoint so a completed
+            # checkpoint always has a covering raw sidecar next to it.
+            finalize_rawdata(raw, data, options)
+            save_rawdata(raw_path, raw)
         save_checkpoint(checkpoint_path, data)
 
     try:
         if data.get("profile") is None:
             log(tr(clang, "fetching_profile", login=login))
-            data["profile"] = trim_profile(fetch_profile(client, login))
+            profile_raw = fetch_profile(client, login)
+            if raw is not None:
+                raw["profile"] = profile_raw
+            data["profile"] = trim_profile(profile_raw)
             checkpoint()
         else:
             log(tr(clang, "using_profile", login=login))
 
         if data.get("own_repos") is None:
             log(tr(clang, "fetching_own_repos"))
-            repos = fetch_all_repos(client, login, options["repo_sort"])
-            data["own_repos"] = [trim_repo(repo) for repo in repos]
+            repos_raw = fetch_all_repos(client, login, options["repo_sort"])
+            if raw is not None:
+                raw["own_repos"] = repos_raw
+            data["own_repos"] = [trim_repo(repo) for repo in repos_raw]
             checkpoint()
             log(tr(clang, "fetched_own_repos", count=len(data["own_repos"])))
         else:
@@ -1276,6 +1645,12 @@ def collect_dossier(
         if data.get("starred") is None:
             log(tr(clang, "fetching_starred"))
             starred_raw = fetch_starred(client, login)
+            if raw is not None:
+                raw["starred"] = sorted(
+                    starred_raw,
+                    key=lambda item: item.get("starred_at") or "",
+                    reverse=True,
+                )
             starred = []
             for item in starred_raw:
                 repo = trim_repo(item["repo"])
@@ -1289,7 +1664,12 @@ def collect_dossier(
 
         if data.get("following") is None:
             log(tr(clang, "fetching_following"))
-            following = fetch_following(client, login)
+            following_raw_users: List[Dict[str, Any]] = []
+            following = fetch_following(client, login, raw_out=following_raw_users)
+            if raw is not None:
+                raw["following"] = following_raw_users
+                for item in following:
+                    ensure_raw_followed_user(raw, item["login"], item.get("html_url"))
             data["following"] = [
                 {
                     "login": item["login"],
@@ -1316,19 +1696,31 @@ def collect_dossier(
         )
         if activity_missing:
             log(tr(clang, "fetching_activity", limit=options["events"]))
+            raw_events: List[Dict[str, Any]] = []
             try:
                 data["activity"] = fetch_public_events(
-                    client, login, limit=options["events"]
+                    client,
+                    login,
+                    limit=options["events"],
+                    raw_out=raw_events,
                 )
                 data["activity_error"] = None
+                if raw is not None:
+                    raw["activity"] = raw_events
+                    raw["activity_error"] = None
             except (RateLimitError, AuthError):
                 checkpoint()
                 raise
             except GitHubError as exc:
                 data["activity"] = []
                 data["activity_error"] = str(exc)
+                if raw is not None:
+                    raw["activity"] = []
+                    raw["activity_error"] = str(exc)
                 log(tr(clang, "activity_failed", error=exc))
             data["activity_fetched_at"] = utc_now()
+            if raw is not None:
+                raw["activity_fetched_at"] = data["activity_fetched_at"]
             checkpoint()
             if not data.get("activity_error"):
                 log(
@@ -1360,6 +1752,11 @@ def collect_dossier(
                 entry["done"] = True
                 checkpoint()
                 continue
+            raw_user = (
+                ensure_raw_followed_user(raw, user_login, entry.get("html_url"))
+                if raw is not None
+                else None
+            )
 
             if (
                 options["fetch_following_profiles"]
@@ -1367,12 +1764,17 @@ def collect_dossier(
                 and entry.get("profile_error") is None
             ):
                 try:
-                    entry["profile"] = trim_profile(fetch_profile(client, user_login))
+                    profile_raw = fetch_profile(client, user_login)
+                    if raw_user is not None:
+                        raw_user["profile"] = profile_raw
+                    entry["profile"] = trim_profile(profile_raw)
                 except RateLimitError:
                     checkpoint()
                     raise
                 except GitHubError as exc:
                     entry["profile_error"] = str(exc)
+                    if raw_user is not None:
+                        raw_user["profile_error"] = str(exc)
                 checkpoint()
 
             if (
@@ -1381,23 +1783,30 @@ def collect_dossier(
                 and entry.get("repos_error") is None
             ):
                 try:
-                    repos = fetch_following_repos(
+                    repos_raw = fetch_following_repos(
                         client,
                         user_login,
                         limit=options["following_repos"],
                         repo_sort=options["repo_sort"],
                         include_forks=options["include_forks"],
                     )
-                    entry["repos"] = [trim_repo(repo) for repo in repos]
+                    if raw_user is not None:
+                        raw_user["repos"] = repos_raw
+                    entry["repos"] = [trim_repo(repo) for repo in repos_raw]
                 except RateLimitError:
                     checkpoint()
                     raise
                 except GitHubError as exc:
                     entry["repos_error"] = str(exc)
+                    if raw_user is not None:
+                        raw_user["repos_error"] = str(exc)
                 checkpoint()
 
             entry["done"] = True
             entry["processed_at"] = utc_now()
+            if raw_user is not None:
+                raw_user["done"] = True
+                raw_user["processed_at"] = entry["processed_at"]
             checkpoint()
 
             profile = entry.get("profile") or {}
@@ -1424,6 +1833,8 @@ def collect_dossier(
             )
 
         data["completed_at"] = utc_now()
+        if raw is not None:
+            raw["completed_at"] = data["completed_at"]
         checkpoint()
         return data
     except RateLimitError:
@@ -3791,6 +4202,8 @@ def build_parser(lang: str = DEFAULT_LANG) -> argparse.ArgumentParser:
             f"  python3 {prog_name} demo-user --events 60\n"
             "\n  # 与上一次快照对比，并生成紧凑的 AI 简报\n"
             f"  python3 {prog_name} demo-user --refresh --compare github-user-demo-user.json --brief\n"
+            "\n  # 额外导出未裁剪的 GitHub API 原始对象（供其他 AI 分析）\n"
+            f"  python3 {prog_name} demo-user --refresh --raw\n"
             "\n  # 干净管道：只把 Markdown 输出到 stdout\n"
             f"  python3 {prog_name} demo-user --stdout --quiet > demo-user.md\n"
             "\n  # 指定输出文件（同目录生成同名 .json）\n"
@@ -3813,7 +4226,7 @@ def build_parser(lang: str = DEFAULT_LANG) -> argparse.ArgumentParser:
             + __version__
             + " — 采集 GitHub 用户的公开资料、自己项目、Star 项目、全部关注用户"
             "及其最新公开项目、最近公开动态，输出便于 AI 分析的 Markdown + JSON；"
-            "支持快照对比与紧凑 AI 简报。"
+            "支持快照对比、紧凑 AI 简报与未裁剪原始 API 数据（--raw）。"
         )
         if edition == "zh":
             description += "中文版：固定中文输出与中文提示（没有 --lang 参数）。"
@@ -3860,6 +4273,8 @@ def build_parser(lang: str = DEFAULT_LANG) -> argparse.ArgumentParser:
             f"  python3 {prog_name} demo-user --events 60\n"
             "\n  # Compare with a previous snapshot and write a compact AI brief\n"
             f"  python3 {prog_name} demo-user --refresh --compare github-user-demo-user.json --brief\n"
+            "\n  # Also export untrimmed raw GitHub API objects (for downstream AI analysis)\n"
+            f"  python3 {prog_name} demo-user --refresh --raw\n"
             "\n  # Clean pipeline: print only the Markdown to stdout\n"
             f"  python3 {prog_name} demo-user --stdout --quiet > demo-user.md\n"
             "\n  # Write to a chosen path (the sibling .json is generated automatically)\n"
@@ -3883,8 +4298,8 @@ def build_parser(lang: str = DEFAULT_LANG) -> argparse.ArgumentParser:
             + __version__
             + " — collect a GitHub user's public profile, own repositories, starred "
             "repositories, all followed users plus each user's latest public projects, and "
-            "recent public activity into AI-friendly Markdown + JSON, with snapshot comparison "
-            "and a compact AI brief. "
+            "recent public activity into AI-friendly Markdown + JSON, with snapshot comparison, "
+            "a compact AI brief, and optional untrimmed raw API export (--raw). "
         )
         if edition == "en":
             description += "English-only edition (fixed English output; no --lang option)."
@@ -3919,6 +4334,7 @@ def build_parser(lang: str = DEFAULT_LANG) -> argparse.ArgumentParser:
         events_help = f"最近公开动态数量（0–300，默认 {DEFAULT_EVENTS}；0=不采集本节）"
         compare_help = "与之前的 JSON 快照对比，追加变化章节与 JSON changes；仅展示用途，可与 --resume 同用"
         brief_help = "同时生成紧凑的 AI 简报（<stem>.brief.md，与主文档同目录）"
+        raw_help = "同时把未裁剪的 GitHub API 原始对象写入 <stem>.raw.json（供其他 AI 分析；不能从已裁剪断点重建，已有输出请用 --refresh --raw）"
         quiet_help = "抑制 stderr 上的进度/提示信息（错误仍显示）；stdout 的完成摘要不变"
         stdout_help = "将 Markdown 打印到 stdout（不输出完成摘要行；JSON 与简报仍写文件）"
     else:
@@ -3939,6 +4355,7 @@ def build_parser(lang: str = DEFAULT_LANG) -> argparse.ArgumentParser:
         events_help = f"Recent public events to include (0–300, default {DEFAULT_EVENTS}; 0 disables the section)"
         compare_help = "Compare with an earlier JSON snapshot (adds a Changes section and JSON `changes`); presentation-only, works with --resume"
         brief_help = "Also write a compact AI brief to <stem>.brief.md (sibling of the Markdown file)"
+        raw_help = "Also write untrimmed raw GitHub API objects to <stem>.raw.json for downstream AI analysis (requires fresh collection; use --refresh --raw for existing outputs)"
         quiet_help = "Suppress progress/info messages on stderr (errors still shown); the stdout summary is unchanged"
         stdout_help = "Print the Markdown to stdout and suppress completion summary lines (JSON and brief are still written)"
 
@@ -4015,6 +4432,11 @@ def build_parser(lang: str = DEFAULT_LANG) -> argparse.ArgumentParser:
         help=brief_help,
     )
     parser.add_argument(
+        "--raw",
+        action="store_true",
+        help=raw_help,
+    )
+    parser.add_argument(
         "--quiet",
         action="store_true",
         help=quiet_help,
@@ -4065,6 +4487,7 @@ def run(args: argparse.Namespace) -> int:
     md_path = md_path.resolve()
     json_path = md_path.with_suffix(".json")
     brief_path = brief_path_for(md_path)
+    raw_path = rawdata_path_for(md_path) if args.raw else None
     quiet = bool(args.quiet)
     stdout_mode = bool(args.stdout)
 
@@ -4095,6 +4518,19 @@ def run(args: argparse.Namespace) -> int:
     elif args.refresh and json_path.exists():
         if not quiet:
             print(tr(ui, "refresh_ignored", path=json_path), file=sys.stderr)
+
+    raw: Optional[Dict[str, Any]] = None
+    if raw_path is not None:
+        if args.resume and resume_data is not None:
+            raw = load_rawdata(raw_path, login, options, ui)
+            raw["options"] = dict(options)
+            gap = raw_coverage_gap(raw, resume_data)
+            if gap:
+                raise UsageError(
+                    tr(ui, "raw_incomplete", path=raw_path, detail=gap)
+                )
+        else:
+            raw = new_rawdata(login, options)
 
     token, token_source = resolve_token(args.no_gh_cli)
     already_complete = bool(
@@ -4131,6 +4567,8 @@ def run(args: argparse.Namespace) -> int:
                 json_path,
                 resume_data=resume_data,
                 quiet=quiet,
+                raw_path=raw_path,
+                raw_data=raw,
             )
     except RateLimitError as exc:
         print(tr(ui, "paused", error=exc), file=sys.stderr)
@@ -4168,6 +4606,18 @@ def run(args: argparse.Namespace) -> int:
 
     try:
         atomic_write_json(json_path, data)
+        if raw is not None and raw_path is not None:
+            finalize_rawdata(
+                raw,
+                data,
+                options,
+                related_files={
+                    "markdown": md_path.name,
+                    "dossier_json": json_path.name,
+                    "brief": brief_path.name if args.brief else None,
+                },
+            )
+            save_rawdata(raw_path, raw)
         markdown = render_markdown(data, options)
         atomic_write_text(md_path, markdown)
         if args.brief:
@@ -4186,11 +4636,15 @@ def run(args: argparse.Namespace) -> int:
         sys.stdout.flush()
         if args.brief and not quiet:
             print(tr(ui, "brief_written", path=brief_path), file=sys.stderr)
+        if args.raw and raw_path is not None and not quiet:
+            print(tr(ui, "raw_written", path=raw_path), file=sys.stderr)
     else:
         print(tr(ui, "markdown_generated", path=md_path))
         print(tr(ui, "json_generated", path=json_path))
         if args.brief:
             print(tr(ui, "brief_written", path=brief_path))
+        if args.raw and raw_path is not None:
+            print(tr(ui, "raw_written", path=raw_path))
         print(
             tr(
                 ui,
