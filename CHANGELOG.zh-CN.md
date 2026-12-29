@@ -4,6 +4,44 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)；Markdown/JSON 输出结构带 `schema` 版本号（当前 `github-user-dossier/v1`）。
 
+## [2.1.0] - 2026-12-30
+
+独立语言版本发布。
+
+### 新增
+
+- **仓库根目录提供三个独立的固定语言 CLI 脚本**，并在 Release 中分别下载：
+  - `gh_user_dossier.py`：英文版（默认下载）；
+  - `gh_user_dossier.zh-CN.py`：中文版（中文 Markdown、简报、命令行提示与 `--help`）；
+  - `gh_user_dossier.bilingual.py`：双语版（英文为主、中文对照的 Markdown；命令行提示保持英文）。
+  每个都是自包含单文件（仅标准库），固定自己的语言，**不接受 `--lang`**。
+- **按版本区分的帮助与描述**：英文版与双语版显示英文帮助；中文版显示中文帮助并说明自己是中文版；各版本帮助都说明其他版本为独立脚本。
+- **共享源码 + 生成器**：共享引擎移至 `src/gh_user_dossier.py`；`tools/build_scripts.py` 生成三个根目录脚本并支持 `--check`。CI 校验三者与源码同步并进行语法编译检查。
+- **版本测试**（新增 3 项，共 41 项）：验证英文/中文/双语版本默认输出对应语言、显示正确帮助，并拒绝 `--lang`。
+- **CI**：校验版本同步、运行 41 项测试、对三个版本做冒烟检查（`--version`、`--help`、拒绝 `--lang`），并在 Python 3.9 与 3.12 上校验虚构示例。
+
+### 变更
+
+- **可下载脚本移除 `--lang`**：需要哪种语言就使用对应脚本；默认文件为英文版 `gh_user_dossier.py`。共享开发引擎 `src/gh_user_dossier.py` 仍支持 `--lang en|zh|both`（仅用于测试与维护）。
+- **分开下载**：Release 资产现在分别提供三个脚本，以及按语言区分的虚构示例。上一版 v2.0.1 作为历史版本保留；此前 v1.x/v2.0.0 草稿仍已撤回。
+- **文档**：README、PRIVACY、CHANGELOG 已按独立版本更新；示例以 v2.1.0 重新生成；JSON schema 与断点格式不变。
+- 版本升至 **2.1.0**。
+
+### 验证
+
+- **41 项离线测试全部通过**；**CI 在 Python 3.9 与 3.12 上通过**。
+- **版本同步**：`python3 tools/build_scripts.py --check` 报告三个脚本均是最新；三个根目录脚本均可独立运行并拒绝 `--lang`。
+- **维护者本人账号实测（仅本地验证，不外发）**：v2.1.0 英文版实测完成 **139 次 API 请求、0 次失败、28 条最近公开动态**；与上一份快照 `--compare` 报告 **1 个自己项目更新**、**Star +1**，其余数量无变化。中文版与双语版随后对同一已完成断点 `--resume` 重渲染，**零 API 请求**。输出仅保存在本地。
+- **虚构示例**：`python3 examples/build_demo.py --check` 通过；不使用任何真实账号数据。
+- **发布验收**：全新克隆通过 41 项测试、版本同步检查与虚构示例检查；Release 资产 SHA-256 与仓库文件一致。
+
+### 兼容性说明
+
+- JSON schema 仍为 `github-user-dossier/v1`；断点格式与采集选项不变，任意版本都可续跑已有断点。
+- 三个版本固定语言。需要切换输出语言时，用另一个版本脚本、同一个 `-o` 路径加 `--resume`；语言仍是展示层，已完成断点零 API 请求重新渲染。
+- 此前 v1.0.0、v1.1.0、v2.0.0 发布物仍已撤回；v2.0.1（单个多语言脚本、虚构示例）作为上一版保留。
+- 修改请编辑 `src/gh_user_dossier.py`，再运行 `python3 tools/build_scripts.py`；不要直接编辑生成的根目录脚本。
+
 ## [2.0.1] - 2026-12-30
 
 隐私与数据纠正版本；重新发布仓库后的首个版本。
@@ -77,4 +115,5 @@
 - v1.x 断点仍可续跑；已完成断点离线重渲染且不回填动态，未完成断点按 2.0 默认在动态步骤采集（`--events 0` 可跳过）。
 - `events` 属于采集选项；在已有断点上修改需要 `--refresh` 或新输出路径。`lang`、`desc_chars`、`--compare`、`--brief`、`--quiet`、`--stdout` 为展示/输出选项，可在续跑时添加或修改。
 
+[2.1.0]: https://github.com/yy406907941-bot/github-user-dossier/releases/tag/v2.1.0
 [2.0.1]: https://github.com/yy406907941-bot/github-user-dossier/releases/tag/v2.0.1

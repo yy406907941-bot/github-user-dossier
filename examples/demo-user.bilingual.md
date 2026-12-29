@@ -2,8 +2,8 @@
 
 *GitHub 用户画像素材：Demo User（@demo-user）*
 
-> Generated from **synthetic demonstration data** by **github-user-dossier v2.0.1**; not a real GitHub account, repository, or person.
-> 中文：由 **github-user-dossier v2.0.1** 使用**虚构演示数据**生成；不对应任何真实 GitHub 账号、仓库或个人。
+> Generated from **synthetic demonstration data** by **github-user-dossier v2.1.0**; not a real GitHub account, repository, or person.
+> 中文：由 **github-user-dossier v2.1.0** 使用**虚构演示数据**生成；不对应任何真实 GitHub 账号、仓库或个人。
 >
 > Completed: 2026-12-30T00:00:00Z · Source: synthetic demo data (no network requests) · Target: [@demo-user](https://github.example/demo-user)
 > 中文：采集完成：2026-12-30T00:00:00Z · 数据来源：合成演示数据（无网络请求） · 目标账号：[@demo-user](https://github.example/demo-user)
@@ -281,9 +281,9 @@ GitHub's public events feed, newest first (up to 30 events requested; GitHub exp
 
 *6. 与上一次快照相比的变化*
 
-Baseline: snapshot at 2026-12-01T08:05:00Z (github-user-dossier v2.0.1). Only public data present in both snapshots is compared; a difference may reflect new activity, edits, deletions, or visibility changes.
+Baseline: snapshot at 2026-12-01T08:05:00Z (github-user-dossier v2.1.0). Only public data present in both snapshots is compared; a difference may reflect new activity, edits, deletions, or visibility changes.
 
-*基线：2026-12-01T08:05:00Z 的快照（github-user-dossier v2.0.1）。仅对比两次快照中都存在的公开数据；差异可能来自新增动态、编辑、删除或可见性变化。*
+*基线：2026-12-01T08:05:00Z 的快照（github-user-dossier v2.1.0）。仅对比两次快照中都存在的公开数据；差异可能来自新增动态、编辑、删除或可见性变化。*
 
 - **Own projects / 自己的项目**: 4 → 5 (+1)
 - **Starred / Star 项目**: 2 → 3 (+1)
@@ -307,7 +307,7 @@ Baseline: snapshot at 2026-12-01T08:05:00Z (github-user-dossier v2.0.1). Only pu
 *数据采集说明与局限*
 
 - **Completed at / 采集完成时间**: 2026-12-30T00:00:00Z
-- **Tool / 工具**: github-user-dossier v2.0.1 (synthetic demo data (fictional; no network requests) / 虚构演示数据（未发起网络请求）)
+- **Tool / 工具**: github-user-dossier v2.1.0 (synthetic demo data (fictional; no network requests) / 虚构演示数据（未发起网络请求）)
 - **Collection options / 采集选项**: `following_repos=3`, `repo_sort=pushed`, `include_forks=false`, `fetch_following_profiles=true`, `desc_chars=180`, `events=30`, `lang=both`
 - **GitHub API requests / GitHub API 请求**: 0 requests (synthetic demonstration; no network request was made).
   - 中文：0 次（虚构演示；未发起任何网络请求）。

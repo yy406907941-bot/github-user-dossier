@@ -2,8 +2,8 @@
 
 *GitHub 用户简报：Demo User（@demo-user）*
 
-> Compact digest distilled from the full dossier (`demo-user.bilingual.md`) · Snapshot: 2026-12-30T00:00:00Z · github-user-dossier v2.0.1
-> 中文：由完整档案（`demo-user.bilingual.md`）压缩而成的 AI 分析简报 · 快照：2026-12-30T00:00:00Z · github-user-dossier v2.0.1
+> Compact digest distilled from the full dossier (`demo-user.bilingual.md`) · Snapshot: 2026-12-30T00:00:00Z · github-user-dossier v2.1.0
+> 中文：由完整档案（`demo-user.bilingual.md`）压缩而成的 AI 分析简报 · 快照：2026-12-30T00:00:00Z · github-user-dossier v2.1.0
 
 > **Fictional demonstration data**: generated from synthetic demo data; not a real GitHub account, repository, or person.
 > 中文：**虚构演示数据**：本简报使用合成数据生成，不对应任何真实 GitHub 账号、仓库或个人。

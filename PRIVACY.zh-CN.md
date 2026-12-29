@@ -37,8 +37,9 @@
 
 所有输出只保存在你指定的本地路径：
 
-- `<name>.md`：用于阅读/投喂给 AI 的 Markdown（默认英文；`--lang zh` 中文；`--lang both` 英文为主的双语）；
+- `<name>.md`：用于阅读/投喂给 AI 的 Markdown（英文版默认英文；中文版中文；双语版英文为主、中文对照）；
 - `<name>.json`：完整结构化数据 + 断点。
+- 三个语言版本（`gh_user_dossier.py`、`gh_user_dossier.zh-CN.py`、`gh_user_dossier.bilingual.py`）生成的 JSON 与断点格式相同，仅 Markdown 与命令行语言不同。
 - `<stem>.brief.md`：`--brief` 生成的可选紧凑 AI 简报（与 Markdown 同目录）；
 - `<name>.json` 中的 `changes` 与 `<name>.md` 的第 6 节：使用 `--compare OLD.json` 时的可选派生差异。`--compare` 会在刷新前读取基线文件，不会修改或上传基线。
 

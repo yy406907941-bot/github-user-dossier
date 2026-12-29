@@ -2,7 +2,7 @@
 
 **Every file in this directory is fictional.** The account "Demo User (@demo-user)", the followed users, repositories, stars, events, dates, and links (`*.example`) are invented to illustrate the output format. They do **not** describe any real GitHub user, and this directory contains no data collected from GitHub.
 
-The files are generated deterministically by [`build_demo.py`](build_demo.py) from a hard-coded synthetic snapshot. The generator makes no network requests and imports only the standard library plus the local `gh_user_dossier.py` renderer.
+The files are generated deterministically by [`build_demo.py`](build_demo.py) from a hard-coded synthetic snapshot. The generator makes no network requests and imports only the standard library plus the shared renderer in `src/gh_user_dossier.py`.
 
 ## Files
 

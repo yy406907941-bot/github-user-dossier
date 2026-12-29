@@ -30,30 +30,60 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Syntax check
-        run: python -m py_compile gh_user_dossier.py tests/test_gh_user_dossier.py examples/build_demo.py
+        run: >-
+          python -m py_compile
+          src/gh_user_dossier.py
+          tests/test_gh_user_dossier.py
+          tools/build_scripts.py
+          examples/build_demo.py
+          gh_user_dossier.py
+          gh_user_dossier.zh-CN.py
+          gh_user_dossier.bilingual.py
+
+      - name: Verify fixed-language editions match the shared engine
+        run: python tools/build_scripts.py --check
 
       - name: Run offline test suite (mock GitHub API)
         run: python -m unittest tests.test_gh_user_dossier -v
 
-      - name: CLI smoke test (English standard + Chinese auxiliary help)
+      - name: CLI smoke test (three fixed-language editions)
         run: |
           python gh_user_dossier.py --version
-          test "$(python gh_user_dossier.py --version)" = "github-user-dossier 2.0.1"
+          test "$(python gh_user_dossier.py --version)" = "github-user-dossier 2.1.0"
+          test "$(python gh_user_dossier.zh-CN.py --version)" = "github-user-dossier 2.1.0"
+          test "$(python gh_user_dossier.bilingual.py --version)" = "github-user-dossier 2.1.0"
+
           python gh_user_dossier.py --help > /tmp/help-en.txt
-          grep -q "English is the standard" /tmp/help-en.txt
-          grep -q -- "--lang {en,zh,both}" /tmp/help-en.txt
+          grep -q "English-only edition" /tmp/help-en.txt
           grep -q -- "--events EVENTS" /tmp/help-en.txt
           grep -q -- "--compare OLD.json" /tmp/help-en.txt
           grep -q -- "--brief" /tmp/help-en.txt
-          python gh_user_dossier.py --lang zh --help > /tmp/help-zh.txt
-          grep -q "语言（英文为标准，中文为辅助）" /tmp/help-zh.txt
+
+          python gh_user_dossier.zh-CN.py --help > /tmp/help-zh.txt
+          grep -q "中文版" /tmp/help-zh.txt
+          grep -q -- "--events EVENTS" /tmp/help-zh.txt
+
+          python gh_user_dossier.bilingual.py --help > /tmp/help-both.txt
+          grep -q "Bilingual edition" /tmp/help-both.txt
+          grep -q -- "--events EVENTS" /tmp/help-both.txt
+
+          # The downloadable editions are fixed-language and must reject --lang.
+          if python gh_user_dossier.py demo-user --lang zh --no-gh-cli >/dev/null 2>&1; then
+            echo "English edition must reject --lang" >&2; exit 1
+          fi
+          if python gh_user_dossier.zh-CN.py demo-user --lang en --no-gh-cli >/dev/null 2>&1; then
+            echo "Chinese edition must reject --lang" >&2; exit 1
+          fi
+          if python gh_user_dossier.bilingual.py demo-user --lang both --no-gh-cli >/dev/null 2>&1; then
+            echo "Bilingual edition must reject --lang" >&2; exit 1
+          fi
 
       - name: Verify fictional demo examples are up to date
         run: |
           set -euo pipefail
           python examples/build_demo.py --check
           # The demo files must never point at github.com or contain real-account hints.
-          if grep -rn "github\\.com" examples/demo-user*; then
+          if grep -rn "github\.com" examples/demo-user*; then
             echo "Demo examples must use reserved *.example URLs only" >&2
             exit 1
           fi

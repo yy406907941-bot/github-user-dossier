@@ -1,6 +1,6 @@
 # GitHub User Dossier: Demo User (@demo-user)
 
-> Generated from **synthetic demonstration data** by **github-user-dossier v2.0.1**; not a real GitHub account, repository, or person.
+> Generated from **synthetic demonstration data** by **github-user-dossier v2.1.0**; not a real GitHub account, repository, or person.
 >
 > Completed: 2026-12-30T00:00:00Z · Source: synthetic demo data (no network requests) · Target: [@demo-user](https://github.example/demo-user)
 
@@ -249,7 +249,7 @@ GitHub's public events feed, newest first (up to 30 events requested; GitHub exp
 
 ## 6. Changes Since Previous Snapshot
 
-Baseline: snapshot at 2026-12-01T08:05:00Z (github-user-dossier v2.0.1). Only public data present in both snapshots is compared; a difference may reflect new activity, edits, deletions, or visibility changes.
+Baseline: snapshot at 2026-12-01T08:05:00Z (github-user-dossier v2.1.0). Only public data present in both snapshots is compared; a difference may reflect new activity, edits, deletions, or visibility changes.
 
 - **Own projects**: 4 → 5 (+1)
 - **Starred**: 2 → 3 (+1)
@@ -271,7 +271,7 @@ Baseline: snapshot at 2026-12-01T08:05:00Z (github-user-dossier v2.0.1). Only pu
 ## Data Collection Notes & Limitations
 
 - **Completed at**: 2026-12-30T00:00:00Z
-- **Tool**: github-user-dossier v2.0.1 (synthetic demo data (fictional; no network requests))
+- **Tool**: github-user-dossier v2.1.0 (synthetic demo data (fictional; no network requests))
 - **Collection options**: `following_repos=3`, `repo_sort=pushed`, `include_forks=false`, `fetch_following_profiles=true`, `desc_chars=180`, `events=30`, `lang=en`
 - **GitHub API requests**: 0 requests (synthetic demonstration; no network request was made).
 - **Sorting & truncation**: Own projects and followed users' latest projects are sorted by the selected field in descending order; starred projects are sorted by starred date, newest first; Markdown descriptions are clipped to 180 characters (`0` = unlimited), while full `description` values stay in the JSON.

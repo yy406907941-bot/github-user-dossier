@@ -18,8 +18,8 @@ from typing import Any, Dict, List, Optional, Tuple
 from urllib import parse
 
 ROOT = Path(__file__).resolve().parent.parent
-CLI = ROOT / "gh_user_dossier.py"
-sys.path.insert(0, str(ROOT))
+CLI = ROOT / "src" / "gh_user_dossier.py"
+sys.path.insert(0, str(ROOT / "src"))
 
 import gh_user_dossier  # noqa: E402
 
@@ -497,11 +497,12 @@ class DossierCliTestCase(unittest.TestCase):
         token: Optional[str] = "test-token",
         output: Optional[Path] = None,
         timeout: float = 30.0,
+        cli_path: Optional[Path] = None,
     ) -> Tuple[subprocess.CompletedProcess, Path]:
         out_path = output or (self.out_dir / f"{target}.md")
         args = [
             sys.executable,
-            str(CLI),
+            str(cli_path or CLI),
             target,
             "-o",
             str(out_path),
@@ -1463,6 +1464,85 @@ class BriefAndCliTests(DossierCliTestCase):
         self.assertEqual(result.returncode, 2, msg=result.stderr + result.stdout)
         self.assertIn("rate limit", result.stderr)
         self.assertIn("Checkpoint saved", result.stderr)
+
+
+class EditionTests(DossierCliTestCase):
+    """The three standalone scripts in the repository root are fixed-language."""
+
+    def run_edition(self, name: str, *extra: str, **kwargs: Any) -> Tuple[subprocess.CompletedProcess, Path]:
+        return self.run_cli(*extra, cli_path=ROOT / name, **kwargs)
+
+    def help_edition(self, name: str) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            [sys.executable, str(ROOT / name), "--help"],
+            cwd=str(ROOT),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+        )
+
+    def test_english_edition_is_fixed_english(self) -> None:
+        result, md_path = self.run_edition("gh_user_dossier.py")
+        self.assertEqual(result.returncode, 0, msg=result.stderr + result.stdout)
+        markdown = md_path.read_text(encoding="utf-8")
+        data = self.read_json(md_path)
+        self.assertIn("# GitHub User Dossier: Alice Example (@alice)", markdown)
+        self.assertNotIn("# GitHub 用户画像素材", markdown)
+        self.assertNotIn("账号创建", markdown)
+        self.assertIn("Markdown written:", result.stdout)
+        self.assertEqual(data["options"]["lang"], "en")
+
+        help_result = self.help_edition("gh_user_dossier.py")
+        self.assertEqual(help_result.returncode, 0)
+        self.assertIn("English-only edition", help_result.stdout)
+        self.assertIn("--events EVENTS", help_result.stdout)
+        self.assertNotIn("--lang {en,zh,both}", help_result.stdout)
+
+        bad = subprocess.run(
+            [sys.executable, str(ROOT / "gh_user_dossier.py"), "demo-user", "--lang", "zh", "--no-gh-cli"],
+            cwd=str(ROOT),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+        )
+        self.assertEqual(bad.returncode, 2)
+        self.assertIn("unrecognized arguments: --lang zh", bad.stderr)
+
+    def test_chinese_edition_is_fixed_chinese(self) -> None:
+        result, md_path = self.run_edition("gh_user_dossier.zh-CN.py")
+        self.assertEqual(result.returncode, 0, msg=result.stderr + result.stdout)
+        markdown = md_path.read_text(encoding="utf-8")
+        data = self.read_json(md_path)
+        self.assertTrue(markdown.startswith("# GitHub 用户画像素材：Alice Example（@alice）"))
+        self.assertNotIn("# GitHub User Dossier: Alice Example", markdown)
+        self.assertIn("Markdown 已生成", result.stdout)
+        self.assertEqual(data["options"]["lang"], "zh")
+
+        help_result = self.help_edition("gh_user_dossier.zh-CN.py")
+        self.assertEqual(help_result.returncode, 0)
+        self.assertIn("版本说明：本脚本是中文版", help_result.stdout)
+        self.assertIn("--events EVENTS", help_result.stdout)
+        self.assertNotIn("--lang {en,zh,both}", help_result.stdout)
+
+    def test_bilingual_edition_is_fixed_bilingual(self) -> None:
+        result, md_path = self.run_edition("gh_user_dossier.bilingual.py")
+        self.assertEqual(result.returncode, 0, msg=result.stderr + result.stdout)
+        markdown = md_path.read_text(encoding="utf-8")
+        data = self.read_json(md_path)
+        self.assertIn("# GitHub User Dossier: Alice Example (@alice)", markdown)
+        self.assertIn("*GitHub 用户画像素材：Alice Example（@alice）*", markdown)
+        self.assertIn("## 0. Overview (Quick Context for AI)", markdown)
+        self.assertIn("*0. 速览（给 AI 的快速上下文）*", markdown)
+        self.assertIn("Markdown written:", result.stdout)
+        self.assertEqual(data["options"]["lang"], "both")
+
+        help_result = self.help_edition("gh_user_dossier.bilingual.py")
+        self.assertEqual(help_result.returncode, 0)
+        self.assertIn("Bilingual edition", help_result.stdout)
+        self.assertIn("--events EVENTS", help_result.stdout)
+        self.assertNotIn("--lang {en,zh,both}", help_result.stdout)
 
 
 class UtilityTests(unittest.TestCase):

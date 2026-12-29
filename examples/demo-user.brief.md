@@ -1,6 +1,6 @@
 # GitHub User Brief: Demo User (@demo-user)
 
-> Compact digest distilled from the full dossier (`demo-user.md`) · Snapshot: 2026-12-30T00:00:00Z · github-user-dossier v2.0.1
+> Compact digest distilled from the full dossier (`demo-user.md`) · Snapshot: 2026-12-30T00:00:00Z · github-user-dossier v2.1.0
 
 > **Fictional demonstration data**: generated from synthetic demo data; not a real GitHub account, repository, or person.
 

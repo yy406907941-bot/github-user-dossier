@@ -2,7 +2,7 @@
 
 > 输入一个 GitHub 用户名，一键采集公开资料、自己的项目、Star 项目、全部关注用户及他们最新的公开项目、**最近公开动态**，并可选做**快照对比**与**紧凑 AI 简报**——输出便于 AI 分析的 Markdown 和完整 JSON。
 
-[![version](https://img.shields.io/badge/version-2.0.1-2f81f7)](https://github.com/yy406907941-bot/github-user-dossier/releases/tag/v2.0.1)
+[![version](https://img.shields.io/badge/version-2.1.0-2f81f7)](https://github.com/yy406907941-bot/github-user-dossier/releases/tag/v2.1.0)
 [![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)](#快速开始)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -10,7 +10,7 @@
 
 [English (standard)](README.md) | **中文（辅助）**
 
-> **语言说明**：本项目以 **英文为标准、中文为辅助**。默认输出英文；`--lang zh` 输出纯中文；`--lang both` 输出“英文为主、中文对照”的双语文档。英文主文档见 [README.md](README.md)，本文件是中文辅助说明，详细规则以英文主文档为准。
+> **版本说明**：提供三个**独立单文件脚本**，分别下载：**英文版（默认）** `gh_user_dossier.py`、**中文版** `gh_user_dossier.zh-CN.py`、**双语版** `gh_user_dossier.bilingual.py`。每个脚本固定自己的语言，**不使用 `--lang`**。英文主文档见 [README.md](README.md)，本文件是中文辅助说明，详细规则以英文主文档为准。
 
 > **本仓库所有示例数据均为虚构。** `examples/` 下的文件由 `examples/build_demo.py` 使用合成演示数据生成；其中的账号、仓库、人物、事件与 `*.example` 链接全部为编造，不包含任何真实 GitHub 用户数据。
 
@@ -41,16 +41,29 @@
 要求：**Python 3.9+**（不需要 `pip install` 任何东西）。
 
 ```bash
-# 1. 获取代码（或直接从 Releases 下载 gh_user_dossier.py）
+# 1. 获取代码，或直接从 Releases 下载需要的版本：
+#    英文版（默认）-> gh_user_dossier.py
+#    中文版         -> gh_user_dossier.zh-CN.py
+#    双语版         -> gh_user_dossier.bilingual.py
 git clone https://github.com/yy406907941-bot/github-user-dossier.git
 cd github-user-dossier
 
-# 2. 一条命令采集（默认英文输出；默认使用本机 gh CLI 的登录 token）
+# 2. 用英文版一条命令采集（默认使用本机 gh CLI 的登录 token）
 python3 gh_user_dossier.py demo-user
 
 # 输出（默认英文）：
 #   ./github-user-demo-user.md
 #   ./github-user-demo-user.json
+```
+
+中文版与双语版是独立脚本，直接运行即可：
+
+```bash
+# 中文版：中文 Markdown、简报、命令行提示与中文 --help
+python3 gh_user_dossier.zh-CN.py demo-user
+
+# 双语版：英文为主、中文对照的 Markdown（命令行提示为英文）
+python3 gh_user_dossier.bilingual.py demo-user
 ```
 
 常用变体：
@@ -75,12 +88,6 @@ python3 gh_user_dossier.py demo-user --stdout --quiet > demo-user.md
 # 每个关注用户展示最新 5 个公开项目（默认 3，范围 0–100）
 python3 gh_user_dossier.py demo-user --following-repos 5
 
-# 英文为主、中文对照的双语 Markdown（命令行提示仍为英文）
-python3 gh_user_dossier.py demo-user --lang both
-
-# 纯中文 Markdown 与中文命令行提示
-python3 gh_user_dossier.py demo-user --lang zh
-
 # 指定输出路径（目录不存在会自动创建；同目录自动生成同名 .json）
 python3 gh_user_dossier.py demo-user -o dossiers/demo-user.md
 
@@ -103,21 +110,21 @@ python3 gh_user_dossier.py demo-user --refresh
 >
 > 下文命令中的 `demo-user` 只是占位符，请替换为任意 GitHub 用户名。仓库中的示例文件是虚构数据，并非采集 `demo-user` 的结果。
 
-## 语言模式（英文为标准，中文为辅助）
+## 语言版本（英文默认，三脚本独立下载）
 
-`--lang en|zh|both` 控制**生成的 Markdown**（主文档与简报）以及 `zh` 模式下的**命令行提示**：
+仓库根目录有三个独立脚本，Release 也分别作为独立资产发布。每个脚本都是**单文件、固定语言**，**不接受 `--lang`**。
 
-| `--lang` | Markdown | 命令行提示 | 说明 |
+| 版本 | 文件 / Release 资产 | Markdown 与简报 | 命令行提示与 `--help` |
 | --- | --- | --- | --- |
-| `en`（默认） | 英文 | 英文 | 标准模式 |
-| `zh` | 中文 | 中文 | 中文辅助模式；`--lang zh --help` 显示中文帮助 |
-| `both` | 英文为主、中文对照 | 英文 | 双语：中英标题/标签、英文后附斜体中文副标题、说明性条目用嵌套 `中文：` 行、数据表不重复 |
+| **英文版（默认）** | `gh_user_dossier.py` | 英文 | 英文 |
+| **中文版** | `gh_user_dossier.zh-CN.py` | 中文 | 中文 |
+| **双语版** | `gh_user_dossier.bilingual.py` | 英文为主 + 中文对照 | 英文 |
 
-- **英文是标准**：默认输出与 JSON 键名均以英文为准；JSON 键名与 schema 不随语言变化。
-- **中文是辅助**：`--lang zh` 保留完整中文文档；`--lang both` 在同一份文档里中英对照，不重复数据表。
-- **帮助语言**：`--help` 默认英文；`--lang zh --help` 输出中文帮助。argparse 层错误与 `--version` 保持英文。
-- **语言与续跑**：`lang` 属于展示选项，不属于采集选项。使用 `--resume` 时可以切换 `--lang`，包括已完成的断点——不会发出任何 API 请求，并保留原来的完成时间与配额信息。影响采集的选项若不一致，仍需 `--refresh` 或新的 `--output`。
-- **不会自动改文件名**：`--lang zh` 仍写入你指定的 `-o` 路径。仓库中的三套示例分别叫 `demo-user.md`（en）、`demo-user.zh-CN.md`（zh）和 `demo-user.bilingual.md`（both）。
+- **分别下载**：要英文版下载 `gh_user_dossier.py`；中文版下载 `gh_user_dossier.zh-CN.py`；双语版下载 `gh_user_dossier.bilingual.py`。每次运行使用对应脚本，不再用参数切换语言。
+- **选项与 JSON 相同**：除语言外，三个版本参数一致，共享同一 JSON schema（`github-user-dossier/v1`）与断点格式。`options.lang` 记录 `en`、`zh` 或 `both`；JSON 键名在所有版本中保持英文。
+- **示例三套对应**：仓库示例为 `demo-user.md`（英文）、`demo-user.zh-CN.md`（中文）与 `demo-user.bilingual.md`（双语），各自带 JSON 与简报。
+- **换语言查看同一断点**：语言仍只是展示层。用另一个版本的脚本、同一个 `-o` 路径加 `--resume` 即可重新渲染；已完成的断点**零 API 请求**，保留完成时间与配额信息。影响采集的选项不一致时仍需 `--refresh` 或新的 `--output`。
+- **脚本如何生成**：`src/gh_user_dossier.py` 是用于开发与测试的共享引擎（内部仍支持 `--lang en|zh|both`）；`tools/build_scripts.py` 生成三个固定语言的根目录脚本。修改请改源码再重新生成，不要直接编辑生成脚本。
 
 ## 2.0 新增：最近动态、快照对比、AI 简报与 CLI 易用性
 
@@ -157,7 +164,7 @@ python3 gh_user_dossier.py demo-user --refresh
 
 ### 紧凑 AI 简报
 
-`--brief` 在主文档旁生成 `<stem>.brief.md`（例如 `demo-user.md` → `demo-user.brief.md`），远小于完整档案，并遵循同一 `--lang` 模式：
+`--brief` 在主文档旁生成 `<stem>.brief.md`（例如 `demo-user.md` → `demo-user.brief.md`），远小于完整档案，并遵循所选版本的语言：
 
 - 快速事实（账号、快照数量、最近动态类型、用过 `--compare` 时的变化摘要）；
 - **自己项目**（最多 12 个；链接、描述、语言、Stars、最近推送的紧凑条目）；
@@ -179,7 +186,7 @@ python3 gh_user_dossier.py demo-user --stdout --quiet --brief > demo-user.md
 ```
 
 - **`--events N`**、**`--compare OLD.json`**、**`--brief`** 如上所述。
-- 既有参数（`--following-repos`、`--include-forks`、`--no-following-profiles`、`--resume`、`--refresh`、`--lang`、`--desc-chars` 等）行为不变。
+- 既有参数（`--following-repos`、`--include-forks`、`--no-following-profiles`、`--resume`、`--refresh`、`--desc-chars` 等）行为不变。
 
 ## 生成的文档长什么样
 
@@ -188,7 +195,7 @@ python3 gh_user_dossier.py demo-user --stdout --quiet --brief > demo-user.md
 ````markdown
 # GitHub User Dossier: Demo User (@demo-user)
 
-> Generated from **synthetic demonstration data** by **github-user-dossier v2.0.1**; not a real GitHub account, repository, or person.
+> Generated from **synthetic demonstration data** by **github-user-dossier v2.1.0**; not a real GitHub account, repository, or person.
 >
 > Completed: 2026-12-30T00:00:00Z · Source: synthetic demo data (no network requests) · Target: [@demo-user](https://github.example/demo-user)
 
@@ -250,7 +257,7 @@ GitHub's public events feed, newest first (up to 30 events requested; GitHub exp
 ```markdown
 ## 6. Changes Since Previous Snapshot
 
-Baseline: snapshot at 2026-12-01T08:05:00Z (github-user-dossier v2.0.1). ...
+Baseline: snapshot at 2026-12-01T08:05:00Z (github-user-dossier v2.1.0). ...
 
 - **Own projects**: 4 → 5 (+1)
 - **Starred**: 2 → 3 (+1)
@@ -290,13 +297,12 @@ Produce:
 | `--events N` | `30` | 最近公开动态数量（0–300）；`0` 关闭动态采集与章节 |
 | `--repo-sort {pushed,created,updated}` | `pushed` | 自己项目与关注用户最新项目的排序字段 |
 | `--desc-chars N` | `180` | Markdown 中简介最大长度；`0` 不截断。完整简介始终保留在 JSON |
-| `--lang {en,zh,both}` | `en` | `en` 英文（标准）、`zh` 中文（辅助）、`both` 英文为主双语 Markdown；控制台仅 `zh` 用中文，`en`/`both` 保持英文 |
 | `--include-forks` | 关 | 自己项目与关注用户最新项目包含 Fork；**Star 列表始终包含全部** |
 | `--no-following-profiles` | 关 | 不逐个获取关注用户资料（仅登录名 + 项目；节省请求） |
 | `--resume` | 关 | 从同名 `.json` 断点继续，不重复请求已完成步骤 |
 | `--refresh` | 关 | 忽略旧断点重新采集并覆盖；不能与 `--resume` 同用 |
 | `--compare OLD.json` | 关 | 与较早的已完成 JSON 档案对比；追加第 6 节与 JSON `changes`。仅展示用途，可与 `--resume` 同用 |
-| `--brief` | 关 | 同时生成紧凑 AI 简报 `<stem>.brief.md`；同语言模式，不产生额外 API 请求 |
+| `--brief` | 关 | 同时生成紧凑 AI 简报 `<stem>.brief.md`；语言随所选版本，不产生额外 API 请求 |
 | `--quiet` | 关 | 抑制 stderr 上的进度/信息提示（错误与警告保留）；stdout 完成摘要不变 |
 | `--stdout` | 关 | 把 Markdown 打印到 stdout 并抑制完成摘要行；JSON 与简报仍写文件 |
 | `--no-gh-cli` | 关 | 不尝试 `gh auth token`；只用环境变量 |
@@ -304,7 +310,9 @@ Produce:
 | `--timeout SECONDS` | `20` | 单次请求超时 |
 | `--api-base URL` | `https://api.github.com` | API 基地址（测试 / 兼容端点，高级用法） |
 | `--version` | — | 打印版本 |
-| `-h, --help` | — | 帮助与示例（默认英文；`--lang zh --help` 为中文） |
+| `-h, --help` | — | 按版本语言显示帮助与示例（中文版默认中文帮助） |
+
+三个可下载脚本是固定语言版本，**不接受 `--lang`**；共享开发引擎 `src/gh_user_dossier.py` 仍支持 `--lang en|zh|both`（仅用于测试与维护）。日常使用请选择对应语言版本的根目录脚本。
 
 ## 采集规则（避免误读数据）
 
@@ -369,7 +377,8 @@ python3 gh_user_dossier.py <用户名> -o <同一个 .md> --resume
 ```
 
 - `--resume` 会校验 schema、目标用户与影响采集的选项（`following_repos`、`repo_sort`、`include_forks`、`fetch_following_profiles`、`events`）；不一致会明确报错，需要 `--refresh` 或新的 `--output`。
-- `lang`、`desc_chars`、`--compare`、`--brief`、`--quiet`、`--stdout` 属于展示/输出选项，续跑时可以修改。`--compare`、`--brief`、`--lang` 可在已完成断点上追加，**零 API 请求**。
+- `desc_chars`、`--compare`、`--brief`、`--quiet`、`--stdout` 属于展示/输出选项，续跑时可以修改。`--compare`、`--brief` 可在已完成断点上追加，**零 API 请求**。
+- 输出语言由所选版本固定。要用另一种语言重新渲染同一份档案，请用对应版本脚本、同一个 `-o` 路径加 `--resume`；已完成断点**零 API 请求**重新渲染，并保留完成时间与配额信息；采集选项仍须一致。
 - **旧断点**（v1.0.x/v1.1.x，没有 `events`/`activity` 字段）：`--resume` 可接受。已完成旧断点以**零 API 请求**重新渲染，并在第 5 节显示旧断点说明；未完成旧断点继续采集，在 2.0 默认下于动态步骤采集最近动态（`--events 0` 可跳过）。要给已完成旧断点补动态，用 `--refresh --events N`。`--compare` 可以把旧的已完成 v1.x 档案当基线。
 - 断点损坏会给出清晰错误；用 `--refresh` 重新开始。
 - 对已完成断点运行 `--resume` 不会改变 `completed_at`、`updated_at`、`api` 等快照元数据；只有展示/输出字段（`options.lang`、`options.desc_chars` 与派生 `changes`）可能变化。
@@ -387,7 +396,7 @@ python3 gh_user_dossier.py <用户名> -o <同一个 .md> --resume
 // 结构示意。示例 JSON 使用合成演示数据并带有 "synthetic_example": true；真实采集不会设置该字段。
 {
   "schema": "github-user-dossier/v1",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "generated_at": "…",          // 首次开始采集的时间
   "updated_at": "…",
   "completed_at": "…",          // 完成时写入；未完成时为 null
@@ -428,7 +437,7 @@ python3 gh_user_dossier.py <用户名> -o <同一个 .md> --resume
   "activity_error": null,        // 动态获取失败时的错误文本
   "activity_fetched_at": "…",   // 未采集时为 null
   "changes": {                   // 仅使用 --compare 时存在
-    "compared_with": { "login": "…", "generated_at": "…", "completed_at": "…", "version": "2.0.1" },
+    "compared_with": { "login": "…", "generated_at": "…", "completed_at": "…", "version": "2.1.0" },
     "has_changes": true,
     "counts": { "own_projects": { "before": 5, "after": 5, "delta": 0 }, … },
     "profile": { "changed": { "bio": { "from": "…", "to": "…" } } },
@@ -445,7 +454,7 @@ python3 gh_user_dossier.py <用户名> -o <同一个 .md> --resume
 - `following[].repos` 只保存选中的 N 个仓库；`profile_error` / `repos_error` 为字符串或 `null`。
 - `activity` 只保存裁剪后的公开事件（`type`、`created_at`、`repo`、`repo_url`、`meta`）；`meta` 字段随事件类型变化。原始 payload（提交信息、事件操作者资料等）不保存。
 - `changes` 只在传入 `--compare` 时存在，是派生数据而非采集快照的一部分；简报不写入 JSON。
-- `options.lang` 仅用于展示，不影响数据与 schema。
+- 所选版本决定 `options.lang`（`en`、`zh` 或 `both`）；各版本的 JSON 键名、数据与 schema 完全一致且保持英文。
 - `examples/` 下的虚构示例文件额外带有 `"synthetic_example": true`；CLI 真实采集从不设置该字段。它只把文档切换为“虚构演示数据”措辞。
 - **向后兼容**：v1.x 断点（没有 `options.events`、`activity`、`changes`）仍可续跑；已完成旧断点重新渲染时不回填 `activity`，未完成旧断点在 2.0 默认下续跑时可能在动态步骤采集（`--events 0` 可跳过）。`schema` 仍为 `github-user-dossier/v1`，新字段均为增量添加。
 
@@ -465,23 +474,25 @@ python3 gh_user_dossier.py <用户名> -o <同一个 .md> --resume
 ## 示例与实测
 
 - **虚构示例**：英文[档案](examples/demo-user.md) + [简报](examples/demo-user.brief.md)、中文[档案](examples/demo-user.zh-CN.md) + [简报](examples/demo-user.zh-CN.brief.md)、双语[档案](examples/demo-user.bilingual.md) + [简报](examples/demo-user.bilingual.brief.md)，以及对应的 JSON 文件。目标是虚构的 **Demo User (@demo-user)**：5 个公开仓库（展示 4 个，忽略 1 个 Fork）、3 个 Star、3 个关注用户、9 个关注用户项目、6 条合成事件，以及一个合成对比基线（新增 1 个、更新 1 个项目；新增 1 个 Star；新增 1 个关注用户）。所有链接均使用 `*.example` 域名。英文档案 **284 行 / 14.7 KB**，简报 **62 行 / 5.1 KB**。所有文件均由 `examples/build_demo.py` 从同一份合成快照生成，明确标注为虚构，不包含真实 GitHub 数据，也不发起任何网络请求。
-- **离线测试**：**38 项** `unittest` 测试全部通过，使用本地模拟 GitHub API，覆盖分页、Star 时间、Fork 过滤、自定义 N、token 认证、速率限制 → 退出码 2 → 续跑、已完成断点零请求稳定性、续跑选项校验、英文/中文/双语输出、中文帮助、本地化错误、续跑切换语言、已完成与未完成旧断点、最近动态（默认/自定义/关闭/空/失败/速率限制）、快照对比（变化、无变化、切换语言、校验错误、双语 + 简报）、AI 简报，以及 `--quiet`/`--stdout`。不访问真实网络。
-- **维护者本人账号实测（仅本地验证，不外发）**：v2.0.1 英文模式实测完成 **139 次 API 请求、0 次失败、29 条最近公开动态**；与上一份快照 `--compare` 报告 **1 个自己项目更新**，数量无变化。生成的档案与简报仅保存在本地，本仓库及其 Release 资产不包含任何真实账号输出。
-- **CI**：GitHub Actions 在 **Python 3.9 与 3.12** 上运行离线测试、CLI 冒烟检查（中英文帮助、`2.0.1` 版本），以及 `python examples/build_demo.py --check` 校验虚构示例与简报是否与生成器一致——见 [.github/workflows/ci.yml](.github/workflows/ci.yml)。
+- **离线测试**：**41 项** `unittest` 测试全部通过，使用本地模拟 GitHub API，覆盖分页、Star 时间、Fork 过滤、自定义 N、token 认证、速率限制 → 退出码 2 → 续跑、已完成断点零请求稳定性、续跑选项校验、共享引擎各语言模式（含中文帮助）、三个固定语言版本（默认语言正确、版本帮助、拒绝 `--lang`）、已完成与未完成旧断点、最近动态（默认/自定义/关闭/空/失败/速率限制）、快照对比（变化、无变化、切换语言、校验错误、双语 + 简报）、AI 简报，以及 `--quiet`/`--stdout`。不访问真实网络。
+- **维护者本人账号实测（仅本地验证，不外发）**：v2.1.0 英文版实测完成 **139 次 API 请求、0 次失败、28 条最近公开动态**；与上一份快照 `--compare` 报告 **1 个自己项目更新**、**Star +1**，其余数量无变化。随后用中文版与双语版对同一已完成断点 `--resume` 重新渲染，**零 API 请求**。生成的档案与简报仅保存在本地，本仓库及其 Release 资产不包含任何真实账号输出。
+- **CI**：GitHub Actions 在 **Python 3.9 与 3.12** 上运行离线测试、校验三个根目录版本与 `src/gh_user_dossier.py` 同步（`python3 tools/build_scripts.py --check`）、逐版本冒烟检查（`--version`/`--help`/拒绝 `--lang`），以及 `python examples/build_demo.py --check` 校验虚构示例与简报——见 [.github/workflows/ci.yml](.github/workflows/ci.yml)。
 
 ## 开发与测试
 
 ```bash
 cd github-user-dossier
-python3 -m py_compile gh_user_dossier.py tests/test_gh_user_dossier.py
+python3 -m py_compile src/gh_user_dossier.py tests/test_gh_user_dossier.py tools/build_scripts.py examples/build_demo.py gh_user_dossier.py gh_user_dossier.zh-CN.py gh_user_dossier.bilingual.py
+python3 tools/build_scripts.py --check             # 三个版本与共享引擎一致
 python3 -m unittest tests.test_gh_user_dossier -v
 python3 gh_user_dossier.py --version
 python3 gh_user_dossier.py --help
-python3 gh_user_dossier.py --lang zh --help      # 中文帮助
+python3 gh_user_dossier.zh-CN.py --help            # 中文版默认显示中文帮助
 python3 examples/build_demo.py --check            # 校验虚构示例文件
 ```
 
-- 测试启动本地 `ThreadingHTTPServer` 模拟 GitHub REST API（每页最多 2 条以覆盖分页），包含 `/users/{login}/events/public`，并通过 `--api-base` 指向它。
+- 测试启动本地 `ThreadingHTTPServer` 模拟 GitHub REST API（每页最多 2 条以覆盖分页），包含 `/users/{login}/events/public`，并通过 `--api-base` 指向它。多数测试运行 `src/gh_user_dossier.py` 共享引擎（便于覆盖所有语言模式），版本测试运行三个根目录脚本。
+- `src/gh_user_dossier.py` 是开发与测试用共享引擎（内部仍支持 `--lang en|zh|both`）；`tools/build_scripts.py` 把固定语言写入三个根目录脚本。请改源码后运行 `python3 tools/build_scripts.py` 重新生成，不要直接编辑生成脚本。
 - `examples/` 下的文件由 `examples/build_demo.py` 从脚本内置的合成数据生成（不访问网络）。CI 运行 `python examples/build_demo.py --check`，确保提交的示例与生成器一致。
 - CI 定义在 [.github/workflows/ci.yml](.github/workflows/ci.yml)。
 
@@ -489,8 +500,14 @@ python3 examples/build_demo.py --check            # 校验虚构示例文件
 
 ```
 github-user-dossier/
-├── gh_user_dossier.py                  # 单文件 CLI（仅标准库）
-├── tests/test_gh_user_dossier.py       # 38 项离线测试 + 本地模拟 GitHub API
+├── gh_user_dossier.py                  # 英文版（默认下载；自动生成）
+├── gh_user_dossier.zh-CN.py            # 中文版（自动生成）
+├── gh_user_dossier.bilingual.py        # 双语版（自动生成）
+├── src/
+│   └── gh_user_dossier.py              # 共享引擎 + 测试源码（支持 --lang）
+├── tools/
+│   └── build_scripts.py                # 生成三个固定语言脚本
+├── tests/test_gh_user_dossier.py       # 41 项离线测试 + 本地模拟 GitHub API
 ├── examples/
 │   ├── build_demo.py                   # 虚构演示数据的确定性生成器
 │   ├── README.md                       # 说明：本目录全部为虚构数据
@@ -507,6 +524,12 @@ github-user-dossier/
 ```
 
 ## 常见问题
+
+<details>
+<summary><strong>我该下载哪个脚本？<code>--lang</code> 去哪了？</strong></summary>
+
+现在提供三个独立的单文件版本：**英文版（默认）** `gh_user_dossier.py`、**中文版** `gh_user_dossier.zh-CN.py`、**双语版** `gh_user_dossier.bilingual.py`，在 Releases 中分别下载。每个版本固定自己的输出与命令行语言，不接受 `--lang`。共享开发引擎 `src/gh_user_dossier.py` 仍支持 `--lang en|zh|both`（仅用于测试与维护）。要用另一种语言渲染已有断点，请用另一个版本、同一个 `-o` 路径加 `--resume`（已完成断点零 API 请求）。
+</details>
 
 <details>
 <summary><strong>完整档案、简报和对比有什么区别？</strong></summary>
@@ -535,7 +558,7 @@ GitHub 公开事件流只覆盖最近窗口（最多 300 条），对没有近�
 <details>
 <summary><strong>如何在不重新采集的情况下对比快照？</strong></summary>
 
-准备好上一份已完成的 `.json`，在已完成断点上运行 `--resume --compare OLD.json`：零 API 请求。同一条命令也可以切换 `--lang`，加 `--brief` 还能在简报中看到变化摘要。
+准备好上一份已完成的 `.json`，在已完成断点上运行 `--resume --compare OLD.json`：零 API 请求。加 `--brief` 还能在简报中看到变化摘要。要用另一种语言重新渲染，请换用另一个版本脚本、同一个 `-o` 路径并加 `--resume`。
 </details>
 
 <details>
@@ -574,7 +597,7 @@ GitHub 公开事件流只覆盖最近窗口（最多 300 条），对没有近�
 
 English standard docs: [README.md](README.md) · [PRIVACY.md](PRIVACY.md) · [CHANGELOG.md](CHANGELOG.md)
 
-**一句话**：输入 GitHub 用户名，一键采集公开资料、自己的项目、Star 项目、全部关注用户及每人最新 N 个公开项目、最近公开动态，并可选做快照对比与 AI 简报，输出便于 AI 分析的 Markdown + JSON。默认英文（English-first）；`--lang zh` 输出中文，`--lang both` 输出英文为主、中文对照的双语文档。
+**一句话**：输入 GitHub 用户名，一键采集公开资料、自己的项目、Star 项目、全部关注用户及每人最新 N 个公开项目、最近公开动态，并可选做快照对比与 AI 简报，输出便于 AI 分析的 Markdown + JSON。英文版 `gh_user_dossier.py` 为默认下载；中文版 `gh_user_dossier.zh-CN.py`、双语版 `gh_user_dossier.bilingual.py` 分别独立下载，三个脚本各自固定语言，不需要 `--lang`。
 
 ## License
 

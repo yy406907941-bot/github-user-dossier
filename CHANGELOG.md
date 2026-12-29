@@ -4,6 +4,44 @@
 
 This project follows [Semantic Versioning](https://semver.org/). The Markdown/JSON output carries a `schema` version (currently `github-user-dossier/v1`).
 
+## [2.1.0] - 2026-12-30
+
+Separate language editions release.
+
+### Added
+
+- **Three standalone, fixed-language CLI scripts** in the repository root, published as separate Release assets:
+  - `gh_user_dossier.py` — English-only (default download);
+  - `gh_user_dossier.zh-CN.py` — Chinese-only (Chinese Markdown, brief, console, and `--help`);
+  - `gh_user_dossier.bilingual.py` — bilingual (English-primary Markdown with Chinese alongside; console stays English).
+  Each is a self-contained single file (standard library only), fixes its language, and **does not accept `--lang`**.
+- **Edition-aware help and description**: English and bilingual editions show English help; the Chinese edition shows Chinese help and identifies itself as the Chinese edition. Each help text names the other editions as separate scripts.
+- **Shared source + generator**: the canonical engine now lives at `src/gh_user_dossier.py`; `tools/build_scripts.py` generates the three root scripts and supports `--check`. CI verifies they are up to date and compiles them.
+- **Edition tests** (3 new; 41 total): English/Chinese/bilingual editions produce the expected language by default, show the right help, and reject `--lang`.
+- **CI**: checks edition sync, runs 41 tests, smoke-tests all three editions (`--version`, `--help`, `--lang` rejection), and verifies the fictional examples on Python 3.9 and 3.12.
+
+### Changed
+
+- **`--lang` removed from the downloadable scripts.** Use the script for the language you want; English is the default file `gh_user_dossier.py`. The shared development engine at `src/gh_user_dossier.py` still accepts `--lang en|zh|both` for tests and maintainers.
+- **Separate downloads**: Release assets now include the three scripts separately, alongside the language-specific fictional examples. The previous v2.0.1 release remains available as a historical release; earlier v1.x/v2.0.0 drafts remain withdrawn.
+- **Docs**: README, PRIVACY, and CHANGELOG updated for editions; examples regenerated with v2.1.0; the JSON schema and checkpoint format are unchanged.
+- Version bumped to **2.1.0**.
+
+### Verification
+
+- **41 offline tests pass**; **CI passes on Python 3.9 and 3.12**.
+- **Edition sync**: `python3 tools/build_scripts.py --check` reports all three scripts up to date; each root script runs standalone and rejects `--lang`.
+- **Maintainer live verification (own account; output not published)**: a v2.1.0 English-edition run completed with **139 API requests, 0 failures, and 28 recent public events**; `--compare` against an earlier snapshot reported **1 updated own repository** and **+1 starred**, with other counts unchanged. The Chinese and bilingual editions re-rendered the same completed checkpoint with `--resume` and **zero API requests**. Output stayed local.
+- **Fictional examples**: `python3 examples/build_demo.py --check` passes; no real-account data is used.
+- **Release verification**: a fresh clone passes the 41 tests, edition-sync check, and fictional-example check; release asset SHA-256 hashes match the repository files.
+
+### Compatibility notes
+
+- JSON schema remains `github-user-dossier/v1`; checkpoint format and fetch options are unchanged. Any edition can resume an existing checkpoint.
+- The editions are fixed-language. To switch output language, run another edition with the same `-o` path and `--resume`; language remains presentation-only, and a completed checkpoint re-renders with zero API requests.
+- Previous v1.0.0, v1.1.0, and v2.0.0 releases remain withdrawn; v2.0.1 (single multi-language script, synthetic examples) remains available as the previous release.
+- Edit `src/gh_user_dossier.py`, then run `python3 tools/build_scripts.py`; do not edit the generated root scripts directly.
+
 ## [2.0.1] - 2026-12-30
 
 Privacy and data-correction release; first release of the republished repository.
@@ -77,4 +115,5 @@ Feature release, republished with 2.0.1 under the corrected fictional examples.
 - v1.x checkpoints remain resumable; completed ones re-render offline without activity backfill, while incomplete ones collect activity under the 2.0 default unless `--events 0` is passed.
 - `events` is a fetch option; changing it on an existing checkpoint requires `--refresh` or a new output path. `lang`, `desc_chars`, `--compare`, `--brief`, `--quiet`, and `--stdout` are presentation/output options and may be added or changed on resume.
 
+[2.1.0]: https://github.com/yy406907941-bot/github-user-dossier/releases/tag/v2.1.0
 [2.0.1]: https://github.com/yy406907941-bot/github-user-dossier/releases/tag/v2.0.1
