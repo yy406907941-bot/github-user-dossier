@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Offline tests (Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The newer ubuntu-latest (26.04) has no Python 3.9 build, so pin 3.9 to 22.04.
+          - os: ubuntu-22.04
+            python-version: "3.9"
+          - os: ubuntu-24.04
+            python-version: "3.12"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Syntax check
+        run: python -m py_compile gh_user_dossier.py tests/test_gh_user_dossier.py examples/build_demo.py
+
+      - name: Run offline test suite (mock GitHub API)
+        run: python -m unittest tests.test_gh_user_dossier -v
+
+      - name: CLI smoke test (English standard + Chinese auxiliary help)
+        run: |
+          python gh_user_dossier.py --version
+          test "$(python gh_user_dossier.py --version)" = "github-user-dossier 2.0.1"
+          python gh_user_dossier.py --help > /tmp/help-en.txt
+          grep -q "English is the standard" /tmp/help-en.txt
+          grep -q -- "--lang {en,zh,both}" /tmp/help-en.txt
+          grep -q -- "--events EVENTS" /tmp/help-en.txt
+          grep -q -- "--compare OLD.json" /tmp/help-en.txt
+          grep -q -- "--brief" /tmp/help-en.txt
+          python gh_user_dossier.py --lang zh --help > /tmp/help-zh.txt
+          grep -q "语言（英文为标准，中文为辅助）" /tmp/help-zh.txt
+
+      - name: Verify fictional demo examples are up to date
+        run: |
+          set -euo pipefail
+          python examples/build_demo.py --check
+          # The demo files must never point at github.com or contain real-account hints.
+          if grep -rn "github\\.com" examples/demo-user*; then
+            echo "Demo examples must use reserved *.example URLs only" >&2
+            exit 1
+          fi

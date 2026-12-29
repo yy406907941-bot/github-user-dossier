@@ -1,0 +1,1003 @@
+{
+  "schema": "github-user-dossier/v1",
+  "version": "2.0.1",
+  "generated_at": "2026-12-29T23:45:00Z",
+  "updated_at": "2026-12-30T00:00:00Z",
+  "completed_at": "2026-12-30T00:00:00Z",
+  "synthetic_example": true,
+  "target": {
+    "login": "demo-user",
+    "url": "https://github.example/demo-user"
+  },
+  "options": {
+    "following_repos": 3,
+    "repo_sort": "pushed",
+    "include_forks": false,
+    "fetch_following_profiles": true,
+    "desc_chars": 180,
+    "events": 30,
+    "lang": "en"
+  },
+  "profile": {
+    "login": "demo-user",
+    "id": 832645724,
+    "name": "Demo User",
+    "bio": "Fictional demo account for github-user-dossier. Example data only — not a real person.",
+    "company": "Example Works",
+    "location": "Example City",
+    "blog": "https://example.com/demo-user",
+    "email": "demo-user@example.com",
+    "twitter_username": "demo_user",
+    "hireable": null,
+    "public_repos": 5,
+    "public_gists": 1,
+    "followers": 42,
+    "following": 3,
+    "created_at": "2023-03-15T09:00:00Z",
+    "updated_at": "2026-12-29T23:30:00Z",
+    "avatar_url": "https://example.com/avatars/demo-user.png",
+    "html_url": "https://github.example/demo-user",
+    "type": "User"
+  },
+  "own_repos": [
+    {
+      "id": 788450785,
+      "name": "ledger-lite",
+      "full_name": "demo-user/ledger-lite",
+      "html_url": "https://github.example/demo-user/ledger-lite",
+      "description": "A tiny double-entry ledger example for learning bookkeeping.",
+      "homepage": "",
+      "language": "Python",
+      "topics": [
+        "accounting",
+        "demo",
+        "python"
+      ],
+      "stargazers_count": 18,
+      "forks_count": 4,
+      "open_issues_count": 0,
+      "size": 240,
+      "archived": false,
+      "disabled": false,
+      "fork": false,
+      "is_template": false,
+      "visibility": "public",
+      "default_branch": "main",
+      "license": {
+        "key": "mit",
+        "name": "MIT License",
+        "spdx_id": "MIT",
+        "url": "https://example.com/licenses/mit"
+      },
+      "created_at": "2025-01-10T10:00:00Z",
+      "updated_at": "2026-12-20T14:30:00Z",
+      "pushed_at": "2026-12-20T14:30:00Z"
+    },
+    {
+      "id": 756048495,
+      "name": "lantern-notes",
+      "full_name": "demo-user/lantern-notes",
+      "html_url": "https://github.example/demo-user/lantern-notes",
+      "description": "A fictional note-taking CLI used to demonstrate Markdown output.",
+      "homepage": "",
+      "language": "Rust",
+      "topics": [
+        "cli",
+        "notes",
+        "demo"
+      ],
+      "stargazers_count": 12,
+      "forks_count": 2,
+      "open_issues_count": 0,
+      "size": 240,
+      "archived": false,
+      "disabled": false,
+      "fork": false,
+      "is_template": false,
+      "visibility": "public",
+      "default_branch": "main",
+      "license": {
+        "key": "mit",
+        "name": "MIT License",
+        "spdx_id": "MIT",
+        "url": "https://example.com/licenses/mit"
+      },
+      "created_at": "2025-04-02T08:00:00Z",
+      "updated_at": "2026-11-28T09:10:00Z",
+      "pushed_at": "2026-11-28T09:10:00Z"
+    },
+    {
+      "id": 707897923,
+      "name": "plot-twist",
+      "full_name": "demo-user/plot-twist",
+      "html_url": "https://github.example/demo-user/plot-twist",
+      "description": "Synthetic chart helper for the demo dataset.",
+      "homepage": "",
+      "language": "TypeScript",
+      "topics": [
+        "charts",
+        "demo",
+        "typescript"
+      ],
+      "stargazers_count": 7,
+      "forks_count": 1,
+      "open_issues_count": 0,
+      "size": 240,
+      "archived": false,
+      "disabled": false,
+      "fork": false,
+      "is_template": false,
+      "visibility": "public",
+      "default_branch": "main",
+      "license": {
+        "key": "mit",
+        "name": "MIT License",
+        "spdx_id": "MIT",
+        "url": "https://example.com/licenses/mit"
+      },
+      "created_at": "2026-02-14T11:00:00Z",
+      "updated_at": "2026-10-05T16:45:00Z",
+      "pushed_at": "2026-10-05T16:45:00Z"
+    },
+    {
+      "id": 749771497,
+      "name": "old-sketch",
+      "full_name": "demo-user/old-sketch",
+      "html_url": "https://github.example/demo-user/old-sketch",
+      "description": "An archived prototype kept for historical context.",
+      "homepage": "",
+      "language": "HTML",
+      "topics": [
+        "archive",
+        "prototype"
+      ],
+      "stargazers_count": 2,
+      "forks_count": 0,
+      "open_issues_count": 0,
+      "size": 240,
+      "archived": true,
+      "disabled": false,
+      "fork": false,
+      "is_template": false,
+      "visibility": "public",
+      "default_branch": "main",
+      "license": {
+        "key": "mit",
+        "name": "MIT License",
+        "spdx_id": "MIT",
+        "url": "https://example.com/licenses/mit"
+      },
+      "created_at": "2024-06-01T12:00:00Z",
+      "updated_at": "2025-05-11T07:20:00Z",
+      "pushed_at": "2025-05-11T07:20:00Z"
+    },
+    {
+      "id": 747179464,
+      "name": "sample-forks",
+      "full_name": "demo-user/sample-forks",
+      "html_url": "https://github.example/demo-user/sample-forks",
+      "description": "A fictional fork repository used to show fork filtering.",
+      "homepage": "",
+      "language": "Shell",
+      "topics": [
+        "demo"
+      ],
+      "stargazers_count": 0,
+      "forks_count": 0,
+      "open_issues_count": 0,
+      "size": 240,
+      "archived": false,
+      "disabled": false,
+      "fork": true,
+      "is_template": false,
+      "visibility": "public",
+      "default_branch": "main",
+      "license": {
+        "key": "mit",
+        "name": "MIT License",
+        "spdx_id": "MIT",
+        "url": "https://example.com/licenses/mit"
+      },
+      "created_at": "2026-03-01T09:00:00Z",
+      "updated_at": "2026-09-01T10:00:00Z",
+      "pushed_at": "2026-09-01T10:00:00Z"
+    }
+  ],
+  "starred": [
+    {
+      "starred_at": "2026-12-01T08:30:00Z",
+      "repo": {
+        "id": 701319760,
+        "name": "mini-ledger",
+        "full_name": "example-labs/mini-ledger",
+        "html_url": "https://github.example/example-labs/mini-ledger",
+        "description": "Reference implementation used in fictional ledger tutorials.",
+        "homepage": "",
+        "language": "Python",
+        "topics": [
+          "accounting",
+          "examples",
+          "python"
+        ],
+        "stargazers_count": 120,
+        "forks_count": 14,
+        "open_issues_count": 0,
+        "size": 240,
+        "archived": false,
+        "disabled": false,
+        "fork": false,
+        "is_template": false,
+        "visibility": "public",
+        "default_branch": "main",
+        "license": {
+          "key": "mit",
+          "name": "MIT License",
+          "spdx_id": "MIT",
+          "url": "https://example.com/licenses/mit"
+        },
+        "created_at": "2024-02-10T00:00:00Z",
+        "updated_at": "2026-11-20T00:00:00Z",
+        "pushed_at": "2026-11-20T00:00:00Z"
+      }
+    },
+    {
+      "starred_at": "2026-10-18T12:00:00Z",
+      "repo": {
+        "id": 760483355,
+        "name": "quiet-cli",
+        "full_name": "sample-collective/quiet-cli",
+        "html_url": "https://github.example/sample-collective/quiet-cli",
+        "description": "A fake CLI toolkit for demonstrating starred-project output.",
+        "homepage": "",
+        "language": "TypeScript",
+        "topics": [
+          "cli",
+          "demo",
+          "typescript"
+        ],
+        "stargazers_count": 64,
+        "forks_count": 6,
+        "open_issues_count": 0,
+        "size": 240,
+        "archived": false,
+        "disabled": false,
+        "fork": false,
+        "is_template": false,
+        "visibility": "public",
+        "default_branch": "main",
+        "license": {
+          "key": "mit",
+          "name": "MIT License",
+          "spdx_id": "MIT",
+          "url": "https://example.com/licenses/mit"
+        },
+        "created_at": "2025-01-15T00:00:00Z",
+        "updated_at": "2026-09-30T00:00:00Z",
+        "pushed_at": "2026-09-30T00:00:00Z"
+      }
+    },
+    {
+      "starred_at": "2026-09-05T09:15:00Z",
+      "repo": {
+        "id": 786613032,
+        "name": "field-notes",
+        "full_name": "demo-foundation/field-notes",
+        "html_url": "https://github.example/demo-foundation/field-notes",
+        "description": "Example research notes used to illustrate topics.",
+        "homepage": "",
+        "language": "Python",
+        "topics": [
+          "notes",
+          "research",
+          "examples"
+        ],
+        "stargazers_count": 33,
+        "forks_count": 3,
+        "open_issues_count": 0,
+        "size": 240,
+        "archived": false,
+        "disabled": false,
+        "fork": false,
+        "is_template": false,
+        "visibility": "public",
+        "default_branch": "main",
+        "license": {
+          "key": "mit",
+          "name": "MIT License",
+          "spdx_id": "MIT",
+          "url": "https://example.com/licenses/mit"
+        },
+        "created_at": "2024-09-20T00:00:00Z",
+        "updated_at": "2026-08-12T00:00:00Z",
+        "pushed_at": "2026-08-12T00:00:00Z"
+      }
+    }
+  ],
+  "following": [
+    {
+      "login": "casey-demo",
+      "html_url": "https://github.example/casey-demo",
+      "profile": {
+        "login": "casey-demo",
+        "id": 837174260,
+        "name": "Casey Demo",
+        "bio": "Fictional collaborator account for the synthetic dossier example.",
+        "company": "Example Works",
+        "location": "Sample Town",
+        "blog": "https://example.com/casey",
+        "email": null,
+        "twitter_username": "casey_demo",
+        "hireable": null,
+        "public_repos": 3,
+        "public_gists": 0,
+        "followers": 128,
+        "following": 9,
+        "created_at": "2024-02-10T09:00:00Z",
+        "updated_at": "2026-12-18T10:00:00Z",
+        "avatar_url": "https://example.com/avatars/casey-demo.png",
+        "html_url": "https://github.example/casey-demo",
+        "type": "User"
+      },
+      "profile_error": null,
+      "repos": [
+        {
+          "id": 732851355,
+          "name": "event-tape",
+          "full_name": "casey-demo/event-tape",
+          "html_url": "https://github.example/casey-demo/event-tape",
+          "description": "A toy event log used to demo activity sections.",
+          "homepage": "",
+          "language": "TypeScript",
+          "topics": [
+            "demo",
+            "events"
+          ],
+          "stargazers_count": 9,
+          "forks_count": 1,
+          "open_issues_count": 0,
+          "size": 240,
+          "archived": false,
+          "disabled": false,
+          "fork": false,
+          "is_template": false,
+          "visibility": "public",
+          "default_branch": "main",
+          "license": {
+            "key": "mit",
+            "name": "MIT License",
+            "spdx_id": "MIT",
+            "url": "https://example.com/licenses/mit"
+          },
+          "created_at": "2025-06-01T00:00:00Z",
+          "updated_at": "2026-12-18T11:00:00Z",
+          "pushed_at": "2026-12-18T11:00:00Z"
+        },
+        {
+          "id": 777452853,
+          "name": "field-notes",
+          "full_name": "casey-demo/field-notes",
+          "html_url": "https://github.example/casey-demo/field-notes",
+          "description": "Synthetic field notes with examples only.",
+          "homepage": "",
+          "language": "HTML",
+          "topics": [
+            "notes",
+            "demo"
+          ],
+          "stargazers_count": 4,
+          "forks_count": 0,
+          "open_issues_count": 0,
+          "size": 240,
+          "archived": false,
+          "disabled": false,
+          "fork": false,
+          "is_template": false,
+          "visibility": "public",
+          "default_branch": "main",
+          "license": {
+            "key": "mit",
+            "name": "MIT License",
+            "spdx_id": "MIT",
+            "url": "https://example.com/licenses/mit"
+          },
+          "created_at": "2025-08-01T00:00:00Z",
+          "updated_at": "2026-12-02T12:00:00Z",
+          "pushed_at": "2026-12-02T12:00:00Z"
+        },
+        {
+          "id": 722523847,
+          "name": "scratch-pad",
+          "full_name": "casey-demo/scratch-pad",
+          "html_url": "https://github.example/casey-demo/scratch-pad",
+          "description": null,
+          "homepage": "",
+          "language": null,
+          "topics": [],
+          "stargazers_count": 1,
+          "forks_count": 0,
+          "open_issues_count": 0,
+          "size": 240,
+          "archived": false,
+          "disabled": false,
+          "fork": false,
+          "is_template": false,
+          "visibility": "public",
+          "default_branch": "main",
+          "license": {
+            "key": "mit",
+            "name": "MIT License",
+            "spdx_id": "MIT",
+            "url": "https://example.com/licenses/mit"
+          },
+          "created_at": "2025-09-01T00:00:00Z",
+          "updated_at": "2026-11-11T13:00:00Z",
+          "pushed_at": "2026-11-11T13:00:00Z"
+        }
+      ],
+      "repos_error": null,
+      "done": true,
+      "processed_at": "2026-12-29T23:42:00Z"
+    },
+    {
+      "login": "jordan-sample",
+      "html_url": "https://github.example/jordan-sample",
+      "profile": {
+        "login": "jordan-sample",
+        "id": 869665389,
+        "name": "Jordan Sample",
+        "bio": "Fictional maintainer of example repositories.",
+        "company": "Sample Studio",
+        "location": "Demo City",
+        "blog": "",
+        "email": null,
+        "twitter_username": null,
+        "hireable": null,
+        "public_repos": 3,
+        "public_gists": 0,
+        "followers": 305,
+        "following": 12,
+        "created_at": "2022-07-04T09:00:00Z",
+        "updated_at": "2026-12-15T10:00:00Z",
+        "avatar_url": "https://example.com/avatars/jordan-sample.png",
+        "html_url": "https://github.example/jordan-sample",
+        "type": "User"
+      },
+      "profile_error": null,
+      "repos": [
+        {
+          "id": 769423562,
+          "name": "puzzle-kit",
+          "full_name": "jordan-sample/puzzle-kit",
+          "html_url": "https://github.example/jordan-sample/puzzle-kit",
+          "description": "A made-up puzzle toolkit for the demo.",
+          "homepage": "",
+          "language": "Python",
+          "topics": [
+            "demo",
+            "puzzles",
+            "python"
+          ],
+          "stargazers_count": 21,
+          "forks_count": 3,
+          "open_issues_count": 0,
+          "size": 240,
+          "archived": false,
+          "disabled": false,
+          "fork": false,
+          "is_template": false,
+          "visibility": "public",
+          "default_branch": "main",
+          "license": {
+            "key": "mit",
+            "name": "MIT License",
+            "spdx_id": "MIT",
+            "url": "https://example.com/licenses/mit"
+          },
+          "created_at": "2024-04-01T00:00:00Z",
+          "updated_at": "2026-12-15T14:00:00Z",
+          "pushed_at": "2026-12-15T14:00:00Z"
+        },
+        {
+          "id": 785192483,
+          "name": "tiny-parser",
+          "full_name": "jordan-sample/tiny-parser",
+          "html_url": "https://github.example/jordan-sample/tiny-parser",
+          "description": "Example parser with a synthetic test fixture.",
+          "homepage": "",
+          "language": "Go",
+          "topics": [
+            "demo",
+            "parser"
+          ],
+          "stargazers_count": 11,
+          "forks_count": 2,
+          "open_issues_count": 0,
+          "size": 240,
+          "archived": false,
+          "disabled": false,
+          "fork": false,
+          "is_template": false,
+          "visibility": "public",
+          "default_branch": "main",
+          "license": {
+            "key": "mit",
+            "name": "MIT License",
+            "spdx_id": "MIT",
+            "url": "https://example.com/licenses/mit"
+          },
+          "created_at": "2024-10-01T00:00:00Z",
+          "updated_at": "2026-11-20T15:00:00Z",
+          "pushed_at": "2026-11-20T15:00:00Z"
+        },
+        {
+          "id": 773757932,
+          "name": "docs-theme",
+          "full_name": "jordan-sample/docs-theme",
+          "html_url": "https://github.example/jordan-sample/docs-theme",
+          "description": "Fictional docs theme used for layout examples.",
+          "homepage": "",
+          "language": "CSS",
+          "topics": [
+            "docs",
+            "theme"
+          ],
+          "stargazers_count": 3,
+          "forks_count": 0,
+          "open_issues_count": 0,
+          "size": 240,
+          "archived": false,
+          "disabled": false,
+          "fork": false,
+          "is_template": false,
+          "visibility": "public",
+          "default_branch": "main",
+          "license": {
+            "key": "mit",
+            "name": "MIT License",
+            "spdx_id": "MIT",
+            "url": "https://example.com/licenses/mit"
+          },
+          "created_at": "2025-02-01T00:00:00Z",
+          "updated_at": "2026-10-01T16:00:00Z",
+          "pushed_at": "2026-10-01T16:00:00Z"
+        }
+      ],
+      "repos_error": null,
+      "done": true,
+      "processed_at": "2026-12-29T23:43:00Z"
+    },
+    {
+      "login": "morgan-example",
+      "html_url": "https://github.example/morgan-example",
+      "profile": {
+        "login": "morgan-example",
+        "id": 835024493,
+        "name": "Morgan Example",
+        "bio": null,
+        "company": "Sample Studio",
+        "location": null,
+        "blog": "",
+        "email": null,
+        "twitter_username": null,
+        "hireable": null,
+        "public_repos": 3,
+        "public_gists": 0,
+        "followers": 77,
+        "following": 4,
+        "created_at": "2025-05-20T09:00:00Z",
+        "updated_at": "2026-12-09T10:00:00Z",
+        "avatar_url": "https://example.com/avatars/morgan-example.png",
+        "html_url": "https://github.example/morgan-example",
+        "type": "User"
+      },
+      "profile_error": null,
+      "repos": [
+        {
+          "id": 708075492,
+          "name": "pixel-ledger",
+          "full_name": "morgan-example/pixel-ledger",
+          "html_url": "https://github.example/morgan-example/pixel-ledger",
+          "description": "Synthetic canvas ledger demo.",
+          "homepage": "",
+          "language": "JavaScript",
+          "topics": [
+            "canvas",
+            "demo"
+          ],
+          "stargazers_count": 6,
+          "forks_count": 1,
+          "open_issues_count": 0,
+          "size": 240,
+          "archived": false,
+          "disabled": false,
+          "fork": false,
+          "is_template": false,
+          "visibility": "public",
+          "default_branch": "main",
+          "license": {
+            "key": "mit",
+            "name": "MIT License",
+            "spdx_id": "MIT",
+            "url": "https://example.com/licenses/mit"
+          },
+          "created_at": "2025-06-15T00:00:00Z",
+          "updated_at": "2026-12-09T17:00:00Z",
+          "pushed_at": "2026-12-09T17:00:00Z"
+        },
+        {
+          "id": 751673455,
+          "name": "link-check",
+          "full_name": "morgan-example/link-check",
+          "html_url": "https://github.example/morgan-example/link-check",
+          "description": "A pretend link checker for sample content.",
+          "homepage": "",
+          "language": "Python",
+          "topics": [
+            "demo",
+            "links"
+          ],
+          "stargazers_count": 2,
+          "forks_count": 0,
+          "open_issues_count": 0,
+          "size": 240,
+          "archived": false,
+          "disabled": false,
+          "fork": false,
+          "is_template": false,
+          "visibility": "public",
+          "default_branch": "main",
+          "license": {
+            "key": "mit",
+            "name": "MIT License",
+            "spdx_id": "MIT",
+            "url": "https://example.com/licenses/mit"
+          },
+          "created_at": "2025-07-15T00:00:00Z",
+          "updated_at": "2026-09-27T18:00:00Z",
+          "pushed_at": "2026-09-27T18:00:00Z"
+        },
+        {
+          "id": 736900834,
+          "name": "site",
+          "full_name": "morgan-example/site",
+          "html_url": "https://github.example/morgan-example/site",
+          "description": null,
+          "homepage": "",
+          "language": null,
+          "topics": [],
+          "stargazers_count": 0,
+          "forks_count": 0,
+          "open_issues_count": 0,
+          "size": 240,
+          "archived": false,
+          "disabled": false,
+          "fork": false,
+          "is_template": false,
+          "visibility": "public",
+          "default_branch": "main",
+          "license": {
+            "key": "mit",
+            "name": "MIT License",
+            "spdx_id": "MIT",
+            "url": "https://example.com/licenses/mit"
+          },
+          "created_at": "2025-08-15T00:00:00Z",
+          "updated_at": "2026-08-16T19:00:00Z",
+          "pushed_at": "2026-08-16T19:00:00Z"
+        }
+      ],
+      "repos_error": null,
+      "done": true,
+      "processed_at": "2026-12-29T23:44:00Z"
+    }
+  ],
+  "activity": [
+    {
+      "type": "PushEvent",
+      "created_at": "2026-12-29T09:30:00Z",
+      "repo": "demo-user/ledger-lite",
+      "repo_url": "https://github.example/demo-user/ledger-lite",
+      "meta": {
+        "commits": 3,
+        "ref": "main"
+      }
+    },
+    {
+      "type": "ReleaseEvent",
+      "created_at": "2026-12-27T15:20:00Z",
+      "repo": "demo-user/lantern-notes",
+      "repo_url": "https://github.example/demo-user/lantern-notes",
+      "meta": {
+        "action": "published",
+        "tag": "v0.4.0"
+      }
+    },
+    {
+      "type": "PullRequestEvent",
+      "created_at": "2026-12-24T11:05:00Z",
+      "repo": "example-labs/mini-ledger",
+      "repo_url": "https://github.example/example-labs/mini-ledger",
+      "meta": {
+        "action": "closed",
+        "merged": true,
+        "number": 42,
+        "title": "Add sample CSV export"
+      }
+    },
+    {
+      "type": "IssuesEvent",
+      "created_at": "2026-12-21T08:15:00Z",
+      "repo": "example-labs/mini-ledger",
+      "repo_url": "https://github.example/example-labs/mini-ledger",
+      "meta": {
+        "action": "opened",
+        "number": 17,
+        "title": "Clarify example setup"
+      }
+    },
+    {
+      "type": "WatchEvent",
+      "created_at": "2026-12-18T19:40:00Z",
+      "repo": "sample-collective/quiet-cli",
+      "repo_url": "https://github.example/sample-collective/quiet-cli",
+      "meta": {}
+    },
+    {
+      "type": "CreateEvent",
+      "created_at": "2026-12-15T10:00:00Z",
+      "repo": "demo-user/plot-twist",
+      "repo_url": "https://github.example/demo-user/plot-twist",
+      "meta": {
+        "ref_type": "tag",
+        "ref": "v0.1.0"
+      }
+    }
+  ],
+  "activity_error": null,
+  "activity_fetched_at": "2026-12-30T00:00:00Z",
+  "api": {
+    "requests": 0,
+    "authenticated": false,
+    "rate_limit": {
+      "limit": null,
+      "remaining": null,
+      "reset": null,
+      "reset_at": null
+    }
+  },
+  "summary": {
+    "login": "demo-user",
+    "name": "Demo User",
+    "profile_url": "https://github.example/demo-user",
+    "bio": "Fictional demo account for github-user-dossier. Example data only — not a real person.",
+    "generated_at": "2026-12-30T00:00:00Z",
+    "account_created_at": "2023-03-15T09:00:00Z",
+    "account_age_days": 1385,
+    "public_repos_reported": 5,
+    "own_projects_total": 5,
+    "own_projects_listed": 4,
+    "fork_projects_ignored": 1,
+    "starred_projects": 3,
+    "following_users": 3,
+    "following_reported": 3,
+    "following_profiles_failed": 0,
+    "following_repos_failed": 0,
+    "following_repos_listed": 9,
+    "following_repos_per_user": 3,
+    "following_repo_sort": "pushed",
+    "include_forks": false,
+    "top_own_languages": [
+      {
+        "name": "Python",
+        "count": 1
+      },
+      {
+        "name": "Rust",
+        "count": 1
+      },
+      {
+        "name": "TypeScript",
+        "count": 1
+      },
+      {
+        "name": "HTML",
+        "count": 1
+      }
+    ],
+    "top_starred_languages": [
+      {
+        "name": "Python",
+        "count": 2
+      },
+      {
+        "name": "TypeScript",
+        "count": 1
+      }
+    ],
+    "top_following_languages": [
+      {
+        "name": "Python",
+        "count": 2
+      },
+      {
+        "name": "TypeScript",
+        "count": 1
+      },
+      {
+        "name": "HTML",
+        "count": 1
+      },
+      {
+        "name": "Go",
+        "count": 1
+      },
+      {
+        "name": "CSS",
+        "count": 1
+      },
+      {
+        "name": "JavaScript",
+        "count": 1
+      }
+    ],
+    "top_topics": [
+      {
+        "name": "demo",
+        "count": 10
+      },
+      {
+        "name": "python",
+        "count": 3
+      },
+      {
+        "name": "notes",
+        "count": 3
+      },
+      {
+        "name": "accounting",
+        "count": 2
+      },
+      {
+        "name": "cli",
+        "count": 2
+      },
+      {
+        "name": "typescript",
+        "count": 2
+      },
+      {
+        "name": "examples",
+        "count": 2
+      },
+      {
+        "name": "charts",
+        "count": 1
+      },
+      {
+        "name": "archive",
+        "count": 1
+      },
+      {
+        "name": "prototype",
+        "count": 1
+      },
+      {
+        "name": "research",
+        "count": 1
+      },
+      {
+        "name": "events",
+        "count": 1
+      }
+    ],
+    "latest_own_push_at": "2026-12-20T14:30:00Z",
+    "earliest_star_at": "2026-09-05T09:15:00Z",
+    "latest_star_at": "2026-12-01T08:30:00Z"
+  },
+  "changes": {
+    "compared_with": {
+      "login": "demo-user",
+      "generated_at": "2026-12-01T07:45:00Z",
+      "completed_at": "2026-12-01T08:05:00Z",
+      "version": "2.0.1"
+    },
+    "has_changes": true,
+    "counts": {
+      "own_projects": {
+        "before": 4,
+        "after": 5,
+        "delta": 1
+      },
+      "starred": {
+        "before": 2,
+        "after": 3,
+        "delta": 1
+      },
+      "following": {
+        "before": 2,
+        "after": 3,
+        "delta": 1
+      },
+      "followers": {
+        "before": 39,
+        "after": 42,
+        "delta": 3
+      }
+    },
+    "profile": {
+      "changed": {
+        "bio": {
+          "from": "Fictional demo account for synthetic examples.",
+          "to": "Fictional demo account for github-user-dossier. Example data only — not a real person."
+        },
+        "followers": {
+          "from": 39,
+          "to": 42
+        },
+        "following": {
+          "from": 2,
+          "to": 3
+        },
+        "public_repos": {
+          "from": 4,
+          "to": 5
+        }
+      }
+    },
+    "own_repos": {
+      "added": [
+        {
+          "full_name": "demo-user/plot-twist",
+          "html_url": "https://github.example/demo-user/plot-twist",
+          "description": "Synthetic chart helper for the demo dataset."
+        }
+      ],
+      "removed": [],
+      "updated": [
+        {
+          "full_name": "demo-user/ledger-lite",
+          "html_url": "https://github.example/demo-user/ledger-lite",
+          "changes": {
+            "description": {
+              "from": "A tiny double-entry ledger example.",
+              "to": "A tiny double-entry ledger example for learning bookkeeping."
+            },
+            "stargazers_count": {
+              "from": 14,
+              "to": 18
+            },
+            "forks_count": {
+              "from": 3,
+              "to": 4
+            },
+            "pushed_at": {
+              "from": "2026-11-30T16:00:00Z",
+              "to": "2026-12-20T14:30:00Z"
+            }
+          }
+        }
+      ]
+    },
+    "starred": {
+      "added": [
+        {
+          "full_name": "example-labs/mini-ledger",
+          "html_url": "https://github.example/example-labs/mini-ledger",
+          "description": "Reference implementation used in fictional ledger tutorials.",
+          "starred_at": "2026-12-01T08:30:00Z"
+        }
+      ],
+      "removed": []
+    },
+    "following": {
+      "added": [
+        {
+          "login": "morgan-example",
+          "html_url": "https://github.example/morgan-example",
+          "name": "Morgan Example"
+        }
+      ],
+      "removed": []
+    }
+  }
+}
